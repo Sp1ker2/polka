@@ -77,6 +77,10 @@ flowchart LR
 
 Собрать книги заново: `cd books && uv run python -m books.collect && uv run python -m books.words && uv run python -m books.facts`. Из-за пауз между запросами к Викитеке это занимает десятки минут.
 
+## Безопасность
+
+От чего система защищена, чем это проверяется и чего пока нет: [SECURITY.md](SECURITY.md).
+
 ## Ограничения
 
 - Фразу, разорванную между двумя абзацами, поиск не склеит.
