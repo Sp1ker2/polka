@@ -1,0 +1,19 @@
+[project]
+name = "books"
+version = "0.1.0"
+description = "Collects the books of Polka and learns facts about them"
+requires-python = ">=3.13"
+dependencies = ["pymorphy3>=2.0", "numpy>=2.3"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.14"]
+
+[tool.ruff]
+line-length = 120
+[tool.ruff.lint]
+per-file-ignores = { "books/shelf.py" = ["E501"] }
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["SIM905"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
