@@ -1,16 +1,34 @@
 name: polka
 
+# What a container may do if somebody breaks into it: nothing new gets
+# privileges, no file of the image changes, no fork bomb.
+x-safe: &safe
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  restart: unless-stopped
+
 services:
   search:
+    <<: *safe
     build: { context: ., dockerfile: search/Dockerfile }
     image: polka-search
     healthcheck: { test: wget -qO- http://127.0.0.1:8000/healthz, interval: 2s, retries: 60 }
-    restart: unless-stopped
+    networks: [app]
+    mem_limit: 1536m
 
   site:
+    <<: *safe
     build: { context: ., dockerfile: deploy/site.Dockerfile }
     image: polka-site
     ports: ["${LISTEN:-127.0.0.1:8115}:80"]
     depends_on: { search: { condition: service_healthy } }
     healthcheck: { test: wget -qO- http://127.0.0.1/, interval: 3s, retries: 20 }
-    restart: unless-stopped
+    networks: [edge, app]
+    mem_limit: 128m
+
+networks:
+  edge: # the only one with a door to the outside
+  app: { internal: true }
