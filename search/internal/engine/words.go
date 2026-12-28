@@ -59,7 +59,7 @@ func ReadWords(r io.Reader, more []string) (*Words, error) {
 			e := entry{form: fields[0]}
 			for _, f := range fields[1:] {
 				n, err := strconv.ParseUint(f, 10, 32)
-				if err != nil || int(n) >= len(w.names) {
+				if err != nil || n >= uint64(len(w.names)) {
 					return nil, fmt.Errorf("dictionary: bad line %q", line)
 				}
 				e.lemmas = append(e.lemmas, uint32(n))
