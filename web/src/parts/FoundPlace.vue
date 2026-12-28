@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { books, type Found } from '../api'
+
+const props = defineProps<{ found: Found }>()
+const book = computed(() => books.value[props.found.book]!)
+const how = { exact: 'точно', form: 'другая форма', typo: 'похоже', prefix: 'начало слова', none: 'нет' }
+const place = computed(() => ({ path: `/read/${book.value.id}/${props.found.chapter}`, query: { p: props.found.paragraph } }))
+const most = computed(() => Math.max(...props.found.reasons.map((r) => r.value)))
+</script>
+
+<template>
+  <article>
+    <blockquote><template v-for="(p, i) in found.parts" :key="i"><mark v-if="p.hit">{{ p.t }}</mark><template v-else>{{ p.t }}</template></template></blockquote>
+    <p class="from"><RouterLink :to="place"><b>{{ book.title }}</b></RouterLink> <span class="soft">{{ book.author }}<template v-if="book.chapters.length > 1">. {{ book.chapters[found.chapter] }}</template></span></p>
+    <details>
+      <summary>Почему нашлось: совпадение {{ Math.round(found.score * 100) }}%</summary>
+      <table>
+        <thead><tr><th>Вы написали</th><th>В книге</th><th>Важность слова</th></tr></thead>
+        <tbody>
+          <tr v-for="(r, i) in found.reasons" :key="i" :class="r.kind">
+            <td>{{ r.word }}</td><td><RouterLink v-if="r.found" :to="`/word/${r.found}`">{{ r.found }}</RouterLink> <span class="soft">{{ how[r.kind] }}</span></td>
+            <td><i :style="{ width: (r.value / most) * 90 + 'px' }"></i>{{ Math.round(r.value * 100) }}%</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
+  </article>
+</template>
+
+<style scoped>
+article { background: var(--card); border-radius: 12px; padding: 20px 24px 16px; }
+blockquote { margin: 0 0 12px; font: 400 18.5px/1.55 'Literata Variable', serif; white-space: pre-line; overflow-wrap: anywhere; }
+details { margin-top: 8px; font-size: 15px; }
+summary { cursor: pointer; color: var(--soft); width: fit-content; }
+table { margin-top: 8px; border-collapse: collapse; }
+th { font-weight: 500; color: var(--soft); text-align: left; }
+th, td { padding: 4px 22px 4px 0; vertical-align: baseline; }
+td:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+i { display: inline-block; height: 9px; min-width: 2px; background: var(--bar); border-radius: 0 4px 4px 0; margin-right: 8px; }
+.none i { opacity: .35; }
+</style>

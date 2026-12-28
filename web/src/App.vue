@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import { books, loadBooks, problem, stats } from './api'
+import { number } from './text'
+import { dark, toggleTheme } from './theme'
+
+void loadBooks()
+</script>
+
+<template>
+  <header class="wide">
+    <RouterLink to="/" class="name">Полка</RouterLink>
+    <nav><RouterLink to="/guess">Угадай книгу</RouterLink></nav>
+    <button type="button" class="lamp" :class="{ on: dark }" :aria-label="dark ? 'Включить день' : 'Включить ночь'" :title="dark ? 'День' : 'Ночь'" @click="toggleTheme">
+      <svg viewBox="0 0 60 64" width="52" height="56" aria-hidden="true">
+        <path class="glow" d="M14 30 L-6 64 L66 64 L46 30Z" /><path d="M30 0V12" stroke="currentColor" stroke-width="2.5" />
+        <path class="shade" d="M20 12h20l9 18H11z" /><circle class="bulb" cx="30" cy="32" r="5" />
+      </svg>
+    </button>
+  </header>
+  <main>
+    <p v-if="problem" class="wide problem" role="alert">{{ problem }} <button type="button" class="button plain" @click="loadBooks">Повторить</button></p>
+    <RouterView v-else-if="books.length" v-slot="{ Component, route }"><component :is="Component" :key="route.path" /></RouterView>
+    <p v-else class="wide soft">Расставляем книги…</p>
+  </main>
+  <footer class="wide soft">
+    <p>Тексты: <a href="https://ru.wikisource.org">Викитека</a><template v-if="stats">, {{ number(stats.books) }} произведений и {{ number(stats.words) }} слов</template>.</p>
+    <a href="https://github.com/Sp1ker2/polka">Как это сделано</a>
+  </footer>
+</template>
+
+<style scoped>
+header { display: flex; align-items: center; gap: 26px; height: 68px; }
+.name { font: 750 27px/1 'Literata Variable', serif; color: var(--ink); text-decoration: none; }
+nav { flex: 1; }
+nav a { color: var(--ink); font-weight: 500; }
+.lamp { align-self: start; padding: 0; border: 0; background: none; color: var(--soft); overflow: visible; }
+.lamp svg { overflow: visible; transform-origin: 50% 0; }
+.lamp:hover svg { animation: swing 1.2s ease-in-out; }
+.shade { fill: #d9552f; }
+.bulb { fill: light-dark(#f4f0e0, #ffe9a6); }
+.glow { fill: #ffe9a6; opacity: 0; transition: opacity .3s; }
+.on .glow { opacity: .16; }
+@keyframes swing { 25% { rotate: 7deg; } 60% { rotate: -5deg; } }
+main { min-height: calc(100dvh - 160px); }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 44px 28px; font-size: 15px; }
+footer a { color: inherit; }
+</style>
