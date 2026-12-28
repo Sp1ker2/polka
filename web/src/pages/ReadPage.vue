@@ -1,0 +1,95 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { books, get, type Chapter } from '../api'
+import { recall, remember } from '../theme'
+
+const route = useRoute()
+const router = useRouter()
+const id = route.params.id as string
+const number = Number(route.params.chapter)
+const book = books.value.find((b) => b.id === id)
+const chapter = ref<Chapter | null>(null)
+const failed = ref('')
+const size = ref(Number(recall('polka-size')) || 20)
+const marked = ref(route.query.p === undefined ? -1 : Number(route.query.p))
+const picked = ref<{ word: string; x: number; y: number } | null>(null)
+
+function resize(by: number) {
+  size.value = Math.min(30, Math.max(15, size.value + by))
+  remember('polka-size', String(size.value))
+}
+
+let watcher: IntersectionObserver | undefined
+onMounted(async () => {
+  try {
+    chapter.value = await get<Chapter>(`books/${id}/${number}`)
+  } catch (e) {
+    failed.value = (e as Error).message
+    return
+  }
+  document.title = `${book?.title} — Полка`
+  await nextTick()
+  const all = [...document.querySelectorAll<HTMLElement>('[data-p]')]
+  if (marked.value >= 0) all[marked.value]?.scrollIntoView({ block: 'center' })
+  // Remembers the paragraph at the top of the screen.
+  watcher = new IntersectionObserver((seen) => {
+    const top = seen.find((s) => s.isIntersecting)
+    if (top) remember(`polka-at-${id}`, `${number}:${(top.target as HTMLElement).dataset.p}`)
+  }, { rootMargin: '0px 0px -75% 0px' })
+  for (const p of all) watcher.observe(p)
+})
+onBeforeUnmount(() => watcher?.disconnect())
+
+/** A double click on a word offers to see where else it is. */
+function pick() {
+  const selection = getSelection()
+  const word = selection?.toString().trim() ?? ''
+  if (!/^[а-яё]+$/i.test(word)) return (picked.value = null)
+  const box = selection!.getRangeAt(0).getBoundingClientRect()
+  picked.value = { word, x: Math.min(innerWidth - 190, Math.max(8, box.left)), y: box.top + scrollY }
+}
+function keys(e: KeyboardEvent) {
+  if (e.target instanceof HTMLInputElement || e.altKey || e.ctrlKey || e.metaKey || !book) return
+  if (e.key === 'ArrowRight' && number + 1 < book.chapters.length) void router.push(`/read/${id}/${number + 1}`)
+  if (e.key === 'ArrowLeft' && number > 0) void router.push(`/read/${id}/${number - 1}`)
+}
+onMounted(() => addEventListener('keydown', keys))
+onBeforeUnmount(() => removeEventListener('keydown', keys))
+</script>
+
+<template>
+  <article class="page" :style="{ '--size': size + 'px' }">
+    <div class="bar">
+      <RouterLink :to="`/book/${id}`">{{ book?.title ?? 'К книге' }}</RouterLink>
+      <span><button type="button" aria-label="Мельче" @click="resize(-1)">А</button><button type="button" aria-label="Крупнее" class="more" @click="resize(1)">А</button></span>
+    </div>
+    <p v-if="failed" class="problem" role="alert">{{ failed }}</p>
+    <template v-if="chapter">
+      <h1 v-if="book && book.chapters.length > 1">{{ chapter.title }}</h1><h1 v-else>{{ book?.title }}</h1>
+      <div class="text" lang="ru" @dblclick="pick" @pointerdown="picked = null">
+        <p v-for="(p, i) in chapter.paragraphs" :key="i" :data-p="i" :class="{ verse: p.includes('\n'), marked: i === marked }">{{ p }}</p>
+      </div>
+      <nav v-if="book" aria-label="Главы">
+        <RouterLink v-if="number > 0" class="button plain" :to="`/read/${id}/${number - 1}`">Назад</RouterLink><span v-else></span>
+        <RouterLink v-if="number + 1 < book.chapters.length" class="button" :to="`/read/${id}/${number + 1}`">Дальше: {{ book.chapters[number + 1] }}</RouterLink>
+      </nav>
+    </template>
+    <RouterLink v-if="picked" class="button pick" :to="`/word/${picked.word}`" :style="{ left: picked.x + 'px', top: picked.y - 50 + 'px' }">Где ещё есть это слово</RouterLink>
+  </article>
+</template>
+
+<style scoped>
+.page { width: min(100% - 20px, 780px); margin: 14px auto 0; background: light-dark(#fff, #16201e); border-radius: 12px; padding: 14px clamp(16px, 6vw, 64px) 44px; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.bar button { border: 0; background: none; font: 600 15px 'Literata Variable', serif; padding: 6px 12px; }
+.bar .more { font-size: 23px; }
+h1 { font-size: 32px; margin: 34px 0 22px; }
+.text { font: 400 var(--size)/1.62 'Literata Variable', Georgia, serif; hyphens: auto; }
+.text p { margin-bottom: .55em; text-indent: 1.5em; }
+.text .verse { white-space: pre-line; text-indent: 0; margin-bottom: 1.2em; hyphens: none; }
+.marked { background: var(--mark); border-radius: 5px; box-shadow: 0 0 0 6px var(--mark); animation: fade 5s 2s forwards; }
+@keyframes fade { to { background: transparent; box-shadow: none; } }
+nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 38px; }
+.pick { position: absolute; z-index: 2; font-size: 15px; padding: 8px 12px; }
+</style>
