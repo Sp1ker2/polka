@@ -1,0 +1,73 @@
+"""Makes data/words.gz, the dictionary of the search: python -m books.words
+
+The first line has the base words, each next line is "form number number":
+the form and its base words. All the forms of every word of the books are here,
+so the search understands a form that is not in the books itself.
+"""
+
+import gzip
+import json
+import re
+from collections.abc import Iterator
+from functools import cache
+from pathlib import Path
+
+import pymorphy3
+
+DATA = Path(__file__).parents[2] / "data"
+WORD = re.compile(r"[^\W_]+")
+morph = pymorphy3.MorphAnalyzer()
+
+
+def plain(word: str) -> str:
+    """The same as Tokens in search/internal/engine/text.go."""
+    return word.lower().replace("ё", "е")
+
+
+def load() -> list[dict]:
+    with gzip.open(DATA / "books.jsonl.gz", "rt", encoding="utf-8") as file:
+        return [json.loads(line) for line in file]
+
+
+def texts(book: dict) -> Iterator[str]:
+    for chapter in book["chapters"]:
+        yield from chapter["paragraphs"]
+
+
+@cache
+def readings(word: str) -> list:
+    """What a word can be. Very unlikely readings are thrown away."""
+    found = morph.parse(word)
+    return [found[0], *(p for p in found[1:6] if p.score >= 0.02)]
+
+
+def base(word: str) -> str:
+    return plain(readings(word)[0].normal_form)
+
+
+def build(words: set[str]) -> tuple[list[str], dict[str, set[str]]]:
+    forms: dict[str, set[str]] = {}
+    for word in words:
+        for p in readings(word):
+            normal = plain(p.normal_form)
+            forms.setdefault(plain(word), set()).add(normal)
+            if p.is_known:
+                for f in p.lexeme:
+                    if WORD.fullmatch(f.word):
+                        forms.setdefault(plain(f.word), set()).add(normal)
+    return sorted({n for normals in forms.values() for n in normals}), forms
+
+
+def main() -> None:
+    words = {w.lower() for book in load() for text in texts(book) for w in WORD.findall(text)}
+    names, forms = build(words)
+    number = {n: i for i, n in enumerate(names)}
+    with open(DATA / "words.gz", "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as file:
+        file.write((" ".join(names) + "\n").encode())
+        for form in sorted(forms):
+            file.write(f"{form} {' '.join(str(number[n]) for n in sorted(forms[form]))}\n".encode())
+    print(f"{len(words)} слов в книгах, {len(names)} начальных форм, {len(forms)} форм в словаре")
+
+
+if __name__ == "__main__":
+    main()
