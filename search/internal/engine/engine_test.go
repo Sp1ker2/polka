@@ -110,6 +110,65 @@ func TestExplains(t *testing.T) {
 	}
 }
 
+func TestAcrossParagraphs(t *testing.T) {
+	x := build(t)
+	find := func(q Query) string {
+		q.Limit = 10
+		a := x.Search(q)
+		if len(a.Results) == 0 {
+			return ""
+		}
+		var hits []string
+		for _, p := range a.Results[0].Parts {
+			if p.Hit {
+				hits = append(hits, p.Text)
+			}
+		}
+		if !a.Results[0].Across {
+			return "one"
+		}
+		for _, r := range a.Results[1:] {
+			if r.Book == a.Results[0].Book && (r.Paragraph == a.Results[0].Paragraph || r.Paragraph == a.Results[0].Paragraph+1) {
+				t.Errorf("%q: the same place twice", q.Text)
+			}
+		}
+		return strings.Join(hits, " ")
+	}
+	for q, want := range map[string]string{
+		"они стали друзьями кот гулял":           "Они стали друзьями Кот гулял",
+		"стали друзями кот гулял во":             "стали друзьями Кот гулял во", // with a mistake
+		`"стали друзьями кот гулял"`:             "стали друзьями Кот гулял",
+		`"друзьями кот" "во дворе"`:              "друзьями Кот во дворе",
+		`"стали кот"`:                            "", // in quotes nothing is skipped
+		"они стали друзьями кот гулял -спал":     "one",
+		`"стали друзьями кот гулял" -спал`:       "",
+		"они стали друзьями":                     "one",
+		"кот гулял во дворе":                     "one",
+		"красавица проснись вечор ты помнишь":    "красавица проснись Вечор ты помнишь",
+		`"злилась на мутном небе мгла носилась"`: "one",
+		`"мгла носилась день был серый"`:         "", // another book
+	} {
+		if got := find(Query{Text: q}); got != want {
+			t.Errorf("%q: %q, want %q", q, got, want)
+		}
+	}
+	if got := find(Query{Text: `"стали друзьями кот гулял"`, Author: "Пушкин"}); got != "" {
+		t.Errorf("another author: %q", got)
+	}
+
+	// The end of a chapter is a border.
+	books := []Book{{ID: "a", Chapters: []Chapter{{Paragraphs: []string{"Они стали друзьями"}}, {Paragraphs: []string{"Кот гулял во дворе"}}}}}
+	y, err := New(books, strings.NewReader(dictionary))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range append(y.Search(Query{Text: "стали друзьями кот гулял", Limit: 10}).Results, y.Search(Query{Text: `"друзьями кот"`, Limit: 10}).Results...) {
+		if r.Across {
+			t.Errorf("over the end of a chapter: %+v", r)
+		}
+	}
+}
+
 func TestFilters(t *testing.T) {
 	x := build(t)
 	for _, r := range x.Search(Query{Text: "солнце день", Author: "Чехов", Limit: 10}).Results {

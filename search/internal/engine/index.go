@@ -172,6 +172,20 @@ func (x *Index) words(doc uint32) []uint32 {
 	return x.tokens[x.passages[doc].from:x.passages[doc+1].from]
 }
 
+// seam tells whether the passage after this one goes on in the same chapter.
+func (x *Index) seam(doc uint32) bool {
+	if int(doc)+2 >= len(x.passages) { // the last one only marks the end
+		return false
+	}
+	a, b := x.passages[doc], x.passages[doc+1]
+	return a.book == b.book && a.chapter == b.chapter
+}
+
+// joined is the words of a passage and of the next one.
+func (x *Index) joined(doc uint32) []uint32 {
+	return x.tokens[x.passages[doc].from:x.passages[doc+2].from]
+}
+
 // rare is how much a word tells about the place: "и" is almost nothing.
 func (x *Index) rare(found uint32) float64 {
 	n := float64(len(x.passages))

@@ -21,6 +21,7 @@ import (
 type sample struct {
 	book, chapter, paragraph int
 	words                    []string
+	across                   []string // words around the end of the paragraph
 }
 
 type spoil struct {
@@ -99,9 +100,16 @@ func main() {
 			continue
 		}
 		from := r.IntN(len(tokens) - size)
-		s := sample{b, c, p, nil}
+		s := sample{b, c, p, nil, nil}
 		for _, t := range tokens[from : from+size] {
 			s.words = append(s.words, t.Word)
+		}
+		if p+1 < len(all) {
+			if after := engine.Tokens(all[p+1]); len(after) >= 4 {
+				for _, t := range append(tokens[len(tokens)-4:], after[:4]...) {
+					s.across = append(s.across, t.Word)
+				}
+			}
 		}
 		samples = append(samples, s)
 	}
@@ -179,6 +187,29 @@ func main() {
 		}
 		fmt.Println()
 	}
+	for _, quotes := range []string{"", `"`} {
+		all, right := 0, 0
+		for _, s := range samples {
+			if s.across == nil {
+				continue
+			}
+			all++
+			start := time.Now()
+			a := x.Search(engine.Query{Text: quotes + strings.Join(s.across, " ") + quotes, Limit: 10})
+			times = append(times, time.Since(start))
+			paragraphs := x.Books[s.book].Chapters[s.chapter].Paragraphs
+			if slices.ContainsFunc(a.Results, func(r engine.Result) bool {
+				found := x.Books[r.Book].Chapters[r.Chapter].Paragraphs
+				return r.Across && found[r.Paragraph] == paragraphs[s.paragraph] && found[r.Paragraph+1] == paragraphs[s.paragraph+1]
+			}) {
+				right++
+			}
+		}
+		name := map[bool]string{true: "без кавычек", false: "в кавычках"}[quotes == ""]
+		fmt.Printf("\nФраза на стыке двух абзацев, %s: %d из %d в первой десятке", name, right, all)
+		good = good && right*100 >= all*95
+	}
+	fmt.Println()
 	slices.Sort(times)
 	at := func(q float64) time.Duration {
 		return times[int(q*float64(len(times)-1))].Round(100 * time.Microsecond)

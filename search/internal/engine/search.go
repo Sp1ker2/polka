@@ -49,7 +49,8 @@ type Result struct {
 	Book      int      `json:"book"`
 	Chapter   int      `json:"chapter"`
 	Paragraph int      `json:"paragraph"`
-	Score     float64  `json:"score"` // 1: all the words, in order, together
+	Across    bool     `json:"across,omitempty"` // goes on in the next paragraph
+	Score     float64  `json:"score"`            // 1: all the words, in order, together
 	Parts     []Part   `json:"parts"`
 	Reasons   []Reason `json:"reasons"`
 	doc       uint32
@@ -201,8 +202,9 @@ func (t *Typos) begin(prefix string, count int) []uint32 {
 var scores = sync.Pool{New: func() any { return new([]float32) }}
 
 // gather finds the passages worth a closer look: the more rare words of the
-// query a passage has, the better. For words in quotes all of them are needed.
-func (x *Index) gather(terms []term, allowed func(uint32) bool) []uint32 {
+// query a passage has, the better. For words in quotes all of them are needed,
+// in one passage or in two neighbours: seams are the first ones of such pairs.
+func (x *Index) gather(terms []term, allowed func(uint32) bool) (docs, seams []uint32) {
 	size := len(x.passages) - 1
 	box := scores.Get().(*[]float32)
 	defer scores.Put(box)
@@ -212,12 +214,15 @@ func (x *Index) gather(terms []term, allowed func(uint32) bool) []uint32 {
 	clear(*box)
 	total, best := (*box)[:size], (*box)[size:2*size]
 	must := 0
-	need := make(map[uint32]int)
+	var alone, pair []uint8 // how many of the words in quotes are there
+	if slices.ContainsFunc(terms, func(t term) bool { return t.group > 0 }) {
+		alone, pair = make([]uint8, size), make([]uint8, size)
+	}
 	for i := range terms {
 		t := &terms[i]
 		if t.minus || len(t.lemmas) == 0 {
 			if t.group > 0 {
-				return nil
+				return nil, nil
 			}
 			continue
 		}
@@ -241,8 +246,12 @@ func (x *Index) gather(terms []term, allowed func(uint32) bool) []uint32 {
 		if t.group > 0 {
 			must++
 			for _, d := range touched {
-				if need[d] == must-1 {
-					need[d] = must
+				alone[d]++
+				if int(pair[d]) < must {
+					pair[d]++
+				}
+				if d > 0 && int(pair[d-1]) < must {
+					pair[d-1]++
 				}
 			}
 		}
@@ -254,15 +263,17 @@ func (x *Index) gather(terms []term, allowed func(uint32) bool) []uint32 {
 			}
 		}
 	}
-	var out []uint32
-	if must > 0 {
-		for d, n := range need {
-			if n == must && total[d] > 0 && allowed(d) {
-				out = append(out, d)
+	if must > 0 { // all of them: the phrase is checked later
+		for i := range alone {
+			d := uint32(i)
+			if int(alone[i]) == must && total[i] > 0 && allowed(d) {
+				docs = append(docs, d)
+			}
+			if int(pair[i]) == must && x.seam(d) && allowed(d) && !x.unwanted(x.joined(d), terms) {
+				seams = append(seams, d)
 			}
 		}
-		slices.Sort(out)
-		return out // all of them: the phrase is checked later
+		return docs, seams
 	}
 	top := newTop(candidates)
 	for d, v := range total {
@@ -270,7 +281,32 @@ func (x *Index) gather(terms []term, allowed func(uint32) bool) []uint32 {
 			top.push(uint32(d), v)
 		}
 	}
-	return top.docs()
+	docs = top.docs()
+	for _, d := range docs { // sorted
+		for _, s := range []uint32{d - 1, d} {
+			if s+1 > 0 && (len(seams) == 0 || seams[len(seams)-1] < s) && x.seam(s) && !x.unwanted(x.joined(s), terms) {
+				seams = append(seams, s)
+			}
+		}
+	}
+	return docs, seams
+}
+
+// unwanted tells whether there is a word that was asked to be absent.
+func (x *Index) unwanted(words []uint32, terms []term) bool {
+	for _, t := range terms {
+		if !t.minus {
+			continue
+		}
+		for _, id := range words {
+			for _, l := range x.Words.Lemmas(id) {
+				if _, ok := t.lemmas[l]; ok {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // match is a way to lay the query over a passage.
@@ -377,6 +413,50 @@ func phrase(words []uint32, terms []term) bool {
 	return true
 }
 
+const (
+	overSeam = 8    // words that may be skipped on each side of a seam
+	clearly  = 0.12 // so much better than one paragraph two of them must be
+)
+
+// across lays the query over the end of a passage and the beginning of the next.
+func (x *Index) across(doc uint32, plus []term, all float64, quoted bool, score func(uint32) float64) (match, bool) {
+	from, middle, to := x.passages[doc].from, x.passages[doc+1].from, x.passages[doc+2].from
+	if quoted {
+		// The phrase must need both of them.
+		if !phrase(x.tokens[from:to], plus) || phrase(x.tokens[from:middle], plus) || phrase(x.tokens[middle:to], plus) {
+			return match{}, false
+		}
+		return lay(x.tokens[from:to], plus, all, true), true
+	}
+	reach := uint32(len(plus) + overSeam)
+	start := max(from, middle-min(middle, reach))
+	words := x.tokens[start:min(to, middle+reach)]
+	most := 0.0 // the score cannot be more
+	for _, t := range plus {
+		best := float32(0)
+		for _, id := range words {
+			best = max(best, t.forms[id])
+		}
+		most += float64(best) * t.idf / all
+	}
+	if most < clearly || most < score(doc)+clearly || most < score(doc+1)+clearly {
+		return match{}, false
+	}
+	m := lay(words, plus, all, true)
+	if m.score < max(score(doc), score(doc+1))+clearly {
+		return match{}, false
+	}
+	moved := make(map[int]int, len(m.hits))
+	left, right := false, false
+	for i, j := range m.hits {
+		at := uint32(i) + start
+		left, right = left || at < middle, right || at >= middle
+		moved[int(at-from)] = j
+	}
+	m.hits = moved
+	return m, left && right
+}
+
 // Search answers a query.
 func (x *Index) Search(q Query) Answer {
 	terms, text := x.terms(q)
@@ -395,21 +475,41 @@ func (x *Index) Search(q Query) Answer {
 	if len(plus) == 0 || all == 0 {
 		return a
 	}
-	docs := x.gather(terms, func(doc uint32) bool {
+	docs, seams := x.gather(terms, func(doc uint32) bool {
 		b := &x.Books[x.passages[doc].book]
 		return (q.Book == "" || b.ID == q.Book) && (q.Author == "" || b.Author == q.Author)
 	})
 	found := make([]Result, 0, len(docs))
 	laid := make([]match, 0, len(docs))
+	add := func(d uint32, m match, across bool) {
+		p := x.passages[d]
+		found = append(found, Result{Book: int(p.book), Chapter: int(p.chapter), Paragraph: int(p.paragraph), Across: across, Score: m.score, doc: d})
+		laid = append(laid, m)
+	}
+	scores := make(map[uint32]float64, len(docs))
 	for _, d := range docs {
 		words := x.words(d)
 		if quoted && !phrase(words, plus) {
 			continue
 		}
 		m := lay(words, plus, all, !q.Mode.NoOrder)
-		p := x.passages[d]
-		found = append(found, Result{Book: int(p.book), Chapter: int(p.chapter), Paragraph: int(p.paragraph), Score: m.score, doc: d, Parts: nil})
-		laid = append(laid, m)
+		scores[d] = m.score
+		add(d, m, false)
+	}
+	if (quoted || !q.Mode.NoOrder) && len(plus) > 1 {
+		score := func(d uint32) float64 {
+			v, known := scores[d]
+			if !known && !quoted {
+				v = lay(x.words(d), plus, all, true).score
+				scores[d] = v
+			}
+			return v
+		}
+		for _, d := range seams {
+			if m, ok := x.across(d, plus, all, quoted, score); ok {
+				add(d, m, true)
+			}
+		}
 	}
 	order := make([]int, len(found))
 	for i := range order {
@@ -417,6 +517,19 @@ func (x *Index) Search(q Query) Answer {
 	}
 	slices.SortFunc(order, func(a, b int) int {
 		return cmp.Or(cmp.Compare(found[b].Score, found[a].Score), cmp.Compare(found[a].doc, found[b].doc))
+	})
+	// A place is shown once: with both of its paragraphs or with one of them.
+	shown := map[uint32]bool{}
+	order = slices.DeleteFunc(order, func(i int) bool {
+		d := found[i].doc
+		if shown[d] || found[i].Across && shown[d+1] {
+			return true
+		}
+		shown[d] = true
+		if found[i].Across {
+			shown[d+1] = true
+		}
+		return false
 	})
 	// Weak results only hide the good ones.
 	least := 0.3
@@ -480,7 +593,11 @@ const around = 220 // letters shown on each side of what was found
 
 // show cuts the piece of the text around the match and explains the match.
 func (x *Index) show(r *Result, m match, terms []term, all float64) {
-	text := x.Books[r.Book].Chapters[r.Chapter].Paragraphs[r.Paragraph]
+	paragraphs, words := x.Books[r.Book].Chapters[r.Chapter].Paragraphs, x.words(r.doc)
+	text := paragraphs[r.Paragraph]
+	if r.Across {
+		text, words = text+"\n"+paragraphs[r.Paragraph+1], x.joined(r.doc)
+	}
 	tokens := Tokens(text)
 	hits := make([]int, 0, len(m.hits))
 	for i := range m.hits {
@@ -514,7 +631,6 @@ func (x *Index) show(r *Result, m match, terms []term, all float64) {
 		r.Parts = append(r.Parts, Part{Text: " …"})
 	}
 
-	words := x.words(r.doc)
 	for _, t := range terms {
 		reason := Reason{Word: t.word.Text, Kind: "none", Value: t.idf / all}
 		best := float32(0)

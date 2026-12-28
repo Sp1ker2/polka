@@ -17,6 +17,18 @@ test('a phrase remembered badly finds the book and opens the right place', async
   await expect(page.getByRole('article').first()).toContainText('Анна Каренина')
 })
 
+test('a phrase that begins in one paragraph and ends in the next', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('searchbox').fill('"несчастлива по-своему все смешалось в доме Облонских"')
+  const first = page.getByRole('article').first()
+  await expect(first).toContainText('На стыке двух абзацев')
+  await first.getByRole('link', { name: 'Анна Каренина' }).click()
+  await expect(page.locator('.marked')).toHaveCount(2)
+  await expect(page.locator('.marked').first()).toContainText('Все счастливые семьи')
+  await expect(page.locator('.marked').last()).toContainText('Облонских')
+  await expect(page.locator('.marked').first()).toBeInViewport()
+})
+
 test('the wrong keyboard is understood, and the settings change the search', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('searchbox').fill('vjhjp b cjkywt ltym xeltcysq')

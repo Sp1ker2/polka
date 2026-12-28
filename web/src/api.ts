@@ -4,7 +4,7 @@ export interface Book { id: string; title: string; author: string; year: number;
 export interface Stats { books: number; passages: number; words: number; forms: number; bytes: number }
 export interface QueryWord { text: string; kind: 'exact' | 'typo' | 'prefix' | 'unknown' | 'without'; as?: string }
 export interface Reason { word: string; found: string; kind: 'exact' | 'form' | 'typo' | 'prefix' | 'none'; value: number }
-export interface Found { book: number; chapter: number; paragraph: number; score: number; parts: { t: string; hit?: boolean }[]; reasons: Reason[] }
+export interface Found { book: number; chapter: number; paragraph: number; across?: boolean; score: number; parts: { t: string; hit?: boolean }[]; reasons: Reason[] }
 export interface Answer { query: string; words: QueryWord[]; results: Found[]; books: number[]; more: boolean; micros: number }
 export interface Chapter { title: string; paragraphs: string[] }
 export interface Facts { people: { name: string; chapters: number[] }[]; words: string[]; similar: string[] }

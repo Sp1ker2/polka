@@ -13,6 +13,7 @@ const chapter = ref<Chapter | null>(null)
 const failed = ref('')
 const size = ref(Number(recall('polka-size')) || 20)
 const marked = ref(route.query.p === undefined ? -1 : Number(route.query.p))
+const both = route.query.with !== undefined // the phrase goes on in the next paragraph
 const picked = ref<{ word: string; x: number; y: number } | null>(null)
 
 function resize(by: number) {
@@ -68,7 +69,7 @@ onBeforeUnmount(() => removeEventListener('keydown', keys))
     <template v-if="chapter">
       <h1 v-if="book && book.chapters.length > 1">{{ chapter.title }}</h1><h1 v-else>{{ book?.title }}</h1>
       <div class="text" lang="ru" @dblclick="pick" @pointerdown="picked = null">
-        <p v-for="(p, i) in chapter.paragraphs" :key="i" :data-p="i" :class="{ verse: p.includes('\n'), marked: i === marked }">{{ p }}</p>
+        <p v-for="(p, i) in chapter.paragraphs" :key="i" :data-p="i" :class="{ verse: p.includes('\n'), marked: i === marked || (both && i === marked + 1) }">{{ p }}</p>
       </div>
       <nav v-if="book" aria-label="Главы">
         <RouterLink v-if="number > 0" class="button plain" :to="`/read/${id}/${number - 1}`">Назад</RouterLink><span v-else></span>

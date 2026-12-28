@@ -5,14 +5,14 @@ import { books, type Found } from '../api'
 const props = defineProps<{ found: Found }>()
 const book = computed(() => books.value[props.found.book]!)
 const how = { exact: 'точно', form: 'другая форма', typo: 'похоже', prefix: 'начало слова', none: 'нет' }
-const place = computed(() => ({ path: `/read/${book.value.id}/${props.found.chapter}`, query: { p: props.found.paragraph } }))
+const place = computed(() => ({ path: `/read/${book.value.id}/${props.found.chapter}`, query: { p: props.found.paragraph, ...(props.found.across && { with: 1 }) } }))
 const most = computed(() => Math.max(...props.found.reasons.map((r) => r.value)))
 </script>
 
 <template>
   <article>
     <blockquote><template v-for="(p, i) in found.parts" :key="i"><mark v-if="p.hit">{{ p.t }}</mark><template v-else>{{ p.t }}</template></template></blockquote>
-    <p class="from"><RouterLink :to="place"><b>{{ book.title }}</b></RouterLink> <span class="soft">{{ book.author }}<template v-if="book.chapters.length > 1">. {{ book.chapters[found.chapter] }}</template></span></p>
+    <p class="from"><RouterLink :to="place"><b>{{ book.title }}</b></RouterLink> <span class="soft">{{ book.author }}<template v-if="book.chapters.length > 1">. {{ book.chapters[found.chapter] }}</template><template v-if="found.across">. На стыке двух абзацев</template></span></p>
     <details>
       <summary>Почему нашлось: совпадение {{ Math.round(found.score * 100) }}%</summary>
       <table>
