@@ -31,6 +31,13 @@ const most = computed(() => Math.max(...props.found.reasons.map((r) => r.value))
 <style scoped>
 article { background: var(--card); border-radius: 12px; padding: 20px 24px 16px; }
 blockquote { margin: 0 0 12px; font: 400 18.5px/1.55 'Literata Variable', serif; white-space: pre-line; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  article { animation: found .45s cubic-bezier(.2, .9, .3, 1) backwards; }
+  article:nth-of-type(2) { animation-delay: .06s; } article:nth-of-type(3) { animation-delay: .12s; } article:nth-of-type(n + 4) { animation-delay: .18s; }
+  mark { animation: marker .6s .3s ease-out backwards; }
+}
+@keyframes found { from { opacity: 0; transform: translateY(18px); } }
+@keyframes marker { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
 details { margin-top: 8px; font-size: 15px; }
 summary { cursor: pointer; color: var(--soft); width: fit-content; }
 table { margin-top: 8px; border-collapse: collapse; }

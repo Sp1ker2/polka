@@ -100,9 +100,9 @@ h1 { margin: 30px 0 20px; }
 input[type='search'] { width: 100%; padding: 17px 22px; font-size: 20px; border: 2px solid var(--accent); border-radius: 13px; background: var(--card); }
 input[type='search']::placeholder { color: var(--soft); opacity: 1; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 12px; align-items: start; font-size: 16px; }
-select { padding: 4px 8px; border-radius: 7px; border: 1.5px solid var(--line); background: var(--card); max-width: 220px; }
-summary { cursor: pointer; padding: 4px 0; }
-.tools details label { display: block; padding: 2px 0; }
+select { min-height: 40px; padding: 4px 8px; border-radius: 7px; border: 1.5px solid var(--line); background: var(--card); max-width: 220px; }
+summary { cursor: pointer; padding: 8px 0; }
+.tools details label { display: block; padding: 7px 0; }
 .tools input { accent-color: var(--accent); width: 17px; height: 17px; vertical-align: -3px; }
 .examples { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 14px; }
 .examples button { padding: 6px 13px; border-radius: 8px; border: 1.5px solid var(--line); background: none; font: italic 400 16.5px 'Literata Variable', serif; text-align: left; }

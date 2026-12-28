@@ -16,7 +16,7 @@ const sorted = computed(() =>
 
 <template>
   <ul class="shelf" :class="{ search: lit?.size }">
-    <li v-for="s in sorted" :key="s.book.id" :class="{ lit: lit?.has(s.index) }">
+    <li v-for="(s, n) in sorted" :key="s.book.id" :class="{ lit: lit?.has(s.index) }" :style="{ '--n': n }">
       <RouterLink
         :to="`/book/${s.book.id}`" :class="`b${s.bands}`" :title="`${s.book.author}. ${s.book.title}`"
         :style="{ width: s.width + 'px', height: s.height + 'px', background: s.color, viewTransitionName: `book-${s.book.id}` }"
@@ -56,6 +56,13 @@ a::before { content: ''; position: absolute; left: 0; right: 0; bottom: 5px; hei
 .b3::before { bottom: 4px; height: 1.5px; box-shadow: 0 -4px 0 #ffd98acc; }
 .search li:not(.lit):not(.owl) { opacity: .28; }
 .search .lit { translate: 0 -14px; }
+/* The books are put on the shelf one after another; the last one makes the owl jump. */
+@media (prefers-reduced-motion: no-preference) {
+  li:not(.owl) { animation: put .5s cubic-bezier(.3, 1.3, .5, 1) calc(var(--n) * 14ms) backwards; }
+  .owl { animation: jump .5s 1s; }
+}
+@keyframes put { from { opacity: 0; transform: translateY(-70px) rotate(5deg); } }
+@keyframes jump { 40% { transform: translateY(-16px) scale(1.04, .97); } }
 .owl { margin-left: 14px; }
 .eyes { animation: look 7s infinite; }
 @keyframes look { 0%, 40%, 100% { translate: 0; } 45%, 65% { translate: -3px 1px; } 70%, 90% { translate: 3px -1px; } }
