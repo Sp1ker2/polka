@@ -1,0 +1,7 @@
+.git
+cache
+**/node_modules
+**/dist
+**/.venv
+e2e
+docs

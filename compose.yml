@@ -1,0 +1,16 @@
+name: polka
+
+services:
+  search:
+    build: { context: ., dockerfile: search/Dockerfile }
+    image: polka-search
+    healthcheck: { test: wget -qO- http://127.0.0.1:8000/healthz, interval: 2s, retries: 60 }
+    restart: unless-stopped
+
+  site:
+    build: { context: ., dockerfile: deploy/site.Dockerfile }
+    image: polka-site
+    ports: ["${LISTEN:-127.0.0.1:8115}:80"]
+    depends_on: { search: { condition: service_healthy } }
+    healthcheck: { test: wget -qO- http://127.0.0.1/, interval: 3s, retries: 20 }
+    restart: unless-stopped
