@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { books, get, type Chapter } from '../api'
+import { quotation } from '../text'
 import { recall, remember } from '../theme'
 
 const route = useRoute()
@@ -15,6 +16,7 @@ const size = ref(Number(recall('polka-size')) || 20)
 const marked = ref(route.query.p === undefined ? -1 : Number(route.query.p))
 const both = route.query.with !== undefined // the phrase goes on in the next paragraph
 const picked = ref<{ word: string; x: number; y: number } | null>(null)
+const quoted = ref<{ text: string; paragraph: number; x: number; y: number; done: string } | null>(null)
 
 function resize(by: number) {
   size.value = Math.min(30, Math.max(15, size.value + by))
@@ -50,6 +52,29 @@ function pick() {
   const box = selection!.getRangeAt(0).getBoundingClientRect()
   picked.value = { word, x: Math.min(innerWidth - 190, Math.max(8, box.left)), y: box.top + scrollY }
 }
+/** A selected piece of the text can be taken with its author. */
+function select() {
+  const selection = getSelection()
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null
+  const from = range && (range.startContainer as Node).parentElement?.closest<HTMLElement>('.text [data-p]')
+  const text = selection?.toString().trim() ?? ''
+  if (!range || !from || !text.includes(' ')) return (quoted.value = null)
+  const box = range.getBoundingClientRect()
+  quoted.value = { text, paragraph: Number(from.dataset.p), x: Math.min(innerWidth - 230, Math.max(8, box.left)), y: box.bottom + scrollY + 8, done: '' }
+}
+async function quote() {
+  if (!quoted.value || !book) return
+  const link = new URL(router.resolve({ path: `/read/${id}/${number}`, query: { p: quoted.value.paragraph } }).href, location.href)
+  try {
+    await navigator.clipboard.writeText(`${quotation(quoted.value.text, book, book.chapters.length > 1 ? chapter.value!.title : '')}\n${link}`)
+    quoted.value.done = 'Скопировано'
+  } catch {
+    quoted.value.done = 'Браузер не разрешил'
+  }
+}
+onMounted(() => document.addEventListener('selectionchange', select))
+onBeforeUnmount(() => document.removeEventListener('selectionchange', select))
+
 function keys(e: KeyboardEvent) {
   if (e.target instanceof HTMLInputElement || e.altKey || e.ctrlKey || e.metaKey || !book) return
   if (e.key === 'ArrowRight' && number + 1 < book.chapters.length) void router.push(`/read/${id}/${number + 1}`)
@@ -77,6 +102,7 @@ onBeforeUnmount(() => removeEventListener('keydown', keys))
       </nav>
     </template>
     <RouterLink v-if="picked" class="button pick" :to="`/word/${picked.word}`" :style="{ left: picked.x + 'px', top: picked.y - 50 + 'px' }">Где ещё есть это слово</RouterLink>
+    <button v-if="quoted" type="button" class="button pick" :style="{ left: quoted.x + 'px', top: quoted.y + 'px' }" @pointerdown.prevent @click="quote"><span aria-live="polite">{{ quoted.done || 'Скопировать цитату' }}</span></button>
   </article>
 </template>
 

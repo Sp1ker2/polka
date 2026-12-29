@@ -57,6 +57,25 @@ test('the shelf opens a book, and reading goes on from the same place', async ({
   await expect(page.locator('.marked')).toBeInViewport()
 })
 
+test('a selected piece is copied with its author and a link to the place', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/read/karenina/0')
+  const take = page.getByRole('button', { name: 'Скопировать цитату' })
+  await expect(page.locator('[data-p]').first()).toBeVisible()
+  await expect(take).toHaveCount(0)
+  const n = await page.evaluate(() => {
+    const p = [...document.querySelectorAll<HTMLElement>('[data-p]')].find((x) => x.textContent!.startsWith('Все счастливые семьи'))!
+    getSelection()!.setBaseAndExtent(p.firstChild!, 0, p.firstChild!, 44)
+    return p.dataset.p
+  })
+  await take.click()
+  await expect(page.getByRole('button', { name: 'Скопировано' })).toBeVisible()
+  const text = await page.evaluate(() => navigator.clipboard.readText())
+  expect(text).toMatch(/^«Все счастливые семьи похожи друг на друга.*»\nЛев Толстой, «Анна Каренина»/)
+  await page.goto(text.split('\n').at(-1)!)
+  await expect(page.locator('.marked')).toHaveAttribute('data-p', n!)
+})
+
 test('a word shows where it is used', async ({ page }) => {
   await page.goto('/word/халатом')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('халат')
