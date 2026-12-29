@@ -15,13 +15,13 @@ from pathlib import Path
 import pymorphy3
 
 DATA = Path(__file__).parents[2] / "data"
-WORD = re.compile(r"[^\W_]+")
-morph = pymorphy3.MorphAnalyzer()
+WORD = re.compile(r"[^\W_]+(?:’[^\W_]+)*")
+morph = pymorphy3.MorphAnalyzer(lang="uk")
 
 
 def plain(word: str) -> str:
     """The same as Tokens in search/internal/engine/text.go."""
-    return word.lower().replace("ё", "е")
+    return re.sub("[’']", "", word.lower().replace("ґ", "г"))
 
 
 def load() -> list[dict]:
@@ -37,7 +37,7 @@ def texts(book: dict) -> Iterator[str]:
 @cache
 def readings(word: str) -> list:
     """What a word can be. Very unlikely readings are thrown away."""
-    found = morph.parse(word)
+    found = morph.parse(word.replace("’", "'"))  # the dictionary has the straight one
     return [found[0], *(p for p in found[1:6] if p.score >= 0.02)]
 
 
@@ -53,7 +53,7 @@ def build(words: set[str]) -> tuple[list[str], dict[str, set[str]]]:
             forms.setdefault(plain(word), set()).add(normal)
             if p.is_known:
                 for f in p.lexeme:
-                    if WORD.fullmatch(f.word):
+                    if WORD.fullmatch(f.word.replace("'", "’")):
                         forms.setdefault(plain(f.word), set()).add(normal)
     return sorted({n for normals in forms.values() for n in normals}), forms
 
@@ -66,7 +66,7 @@ def main() -> None:
         file.write((" ".join(names) + "\n").encode())
         for form in sorted(forms):
             file.write(f"{form} {' '.join(str(number[n]) for n in sorted(forms[form]))}\n".encode())
-    print(f"{len(words)} слов в книгах, {len(names)} начальных форм, {len(forms)} форм в словаре")
+    print(f"{len(words)} слів у книгах, {len(names)} початкових форм, {len(forms)} форм у словнику")
 
 
 if __name__ == "__main__":

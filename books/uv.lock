@@ -9,6 +9,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "numpy" },
     { name = "pymorphy3" },
+    { name = "pymorphy3-dicts-uk" },
 ]
 
 [package.dev-dependencies]
@@ -21,6 +22,7 @@ dev = [
 requires-dist = [
     { name = "numpy", specifier = ">=2.3" },
     { name = "pymorphy3", specifier = ">=2.0" },
+    { name = "pymorphy3-dicts-uk", specifier = ">=2.4.1.1.1663094765" },
 ]
 
 [package.metadata.requires-dev]
@@ -166,6 +168,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/ba/13/02ffe6893a777add5c8a43f212f31a3f6a03e7d44a484cf7b5ac5381fddb/pymorphy3-dicts-ru-2.4.417150.4580142.tar.gz", hash = "sha256:39ab379d4ca905bafed50f5afc3a3de6f9643605776fbcabc4d3088d4ed382b0", size = 8381569, upload-time = "2022-01-08T22:17:37.581Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b0/67/469e9e52d046863f5959928794d3067d455a77f580bf4a662630a43eb426/pymorphy3_dicts_ru-2.4.417150.4580142-py2.py3-none-any.whl", hash = "sha256:718bac64c73c10c16073a199402657283d9b64c04188b694f6d3e9b0d85440f4", size = 8442043, upload-time = "2022-01-08T22:17:34.282Z" },
+]
+
+[[package]]
+name = "pymorphy3-dicts-uk"
+version = "2.4.1.1.1663094765"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/cf/63/cd529385ac6a3ec9f2e4050ab885f5e99346b4785b63ad01f62f0311af27/pymorphy3-dicts-uk-2.4.1.1.1663094765.tar.gz", hash = "sha256:b3945a34136e193806cde657ba271d88a60761e75137c13d138a8d142a8d12ac", size = 8133650, upload-time = "2022-09-13T19:05:04.151Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/60/1a/310e767e0dd9ad414c11f9b969735b8e7af90c38b7372ebc3a086f3c1249/pymorphy3_dicts_uk-2.4.1.1.1663094765-py2.py3-none-any.whl", hash = "sha256:6af1e389b69e7e90ef7d50b20e3955a0c78383317a15d9ade5979f1536354733", size = 8201207, upload-time = "2022-09-13T19:04:58.964Z" },
 ]
 
 [[package]]

@@ -11,7 +11,9 @@ import numpy as np
 
 from .words import DATA, WORD, base, load, readings
 
-NOBODY = {"бог", "господь", "христос", "русский", "француз", "немец", "государь"}
+NOBODY = {"бог", "господь", "христос", "русин", "москаль", "турок", "татарин", "німець", "пан", "україна"} | set(
+    "львов львів борислав київ галич черкас черкаси запорожець троянець славянин чернівці віден відень москва".split()
+)
 NAMES = {"Name", "Surn", "Patr"}
 SENTENCE = re.compile(r"[.!?…:;«\"„(\n—–-]\s*$")
 
@@ -29,15 +31,15 @@ def _mentions(text: str) -> list[tuple[str, bool]]:
 
 def _kind(word: str) -> str:
     """Name, Surn, Patr, or nothing."""
-    for p in readings(word.lower())[:3]:
+    for p in readings(word.lower()):
         for kind in NAMES:
-            if kind in p.tag:
+            if kind in str(p.tag):
                 return kind
     return ""
 
 
 def _first_case(word: str) -> bool:
-    return any("nomn" in p.tag and "sing" in p.tag for p in readings(word.lower()))
+    return any("nomn" in str(p.tag) and "plur" not in str(p.tag) for p in readings(word.lower()))
 
 
 def people(book: dict, count: int = 10) -> list[dict]:
@@ -68,22 +70,40 @@ def people(book: dict, count: int = 10) -> list[dict]:
     found = []
     for key, n in capital.items():
         kind = _kind(key)
-        if n < 6 or small[key] > n * 0.05 or key in titles or key in NOBODY or not re.fullmatch("[а-я]+", key):
+        if n < 6 or small[key] > n * 0.05 or key in titles or key in NOBODY or not re.fullmatch("[а-яіїє]+", key):
             continue
-        # "Раскольников" is not a surname for the dictionary, but he is always with a capital letter.
-        if kind not in ("Name", "Surn") and (n < 40 or "anim" not in readings(key)[0].tag or kind):
+        # "Радченко" may be no surname for the dictionary, but he is always with a capital letter.
+        if kind not in ("Name", "Surn") and (n < 40 or "anim" not in str(readings(key)[0].tag) or kind):
             continue
-        name = (looks[key] if kind and looks[key] else every[key]).most_common(1)[0][0]
+        # Only the first case is a name: not "Прокопе" and not "Сивиллою".
+        seen = [
+            w
+            for w, _ in (looks[key] or (Counter() if kind else every[key])).most_common()
+            if not re.search("[еюиії]$|[оі]м$", w)
+        ]
+        if not seen:
+            continue
+        name = seen[0]
         if after[key]:
             patronymic, times = after[key].most_common(1)[0]
             if times > sum(looks[key].values()) * 0.5:
                 name += " " + patronymic
         chapters = [where[key][i] for i in range(len(book["chapters"]))]
         found.append({"name": name, "chapters": chapters})
-    found.sort(key=lambda p: -sum(p["chapters"]))
-    # "Штольца" read as a woman is a case of "Штольц".
-    known = {p["name"] for p in found}
-    found = [p for p in found if p["name"][:-1] not in known]
+    # "Степана" read as a woman is a case of "Степан", "Карпа" of "Карпо", "Бенедя" of "Бенедьо".
+    known = {p["name"]: p for p in found}
+    for p in found:
+        name = p["name"]
+        men = [known[name[:-1] + end] for end in ("", "о", "ьо") if name[-1] in "ая" and name[:-1] + end in known]
+        if men:
+            men[0]["chapters"] = [a + b for a, b in zip(men[0]["chapters"], p["chapters"], strict=True)]
+            del known[name]
+        # "Максимова" is his daughter or his axe.
+        elif (whose := re.fullmatch("(...+?)й?[оеє]ва", name)) and any(
+            x.startswith(whose[1]) for x in known if x != name
+        ):
+            del known[name]
+    found = sorted(known.values(), key=lambda p: -sum(p["chapters"]))
     return found[:count]
 
 
@@ -126,9 +146,9 @@ def main() -> None:
         inside = sum(c.values())
         scored = []
         for k, n in c.items():
-            if n < 7 or k in named or len(k) < 4 or spread[k] > 0.8 * len(books) or not re.fullmatch("[а-я]+", k):
+            if n < 7 or k in named or len(k) < 4 or spread[k] > 0.8 * len(books) or not re.fullmatch("[а-яіїє]+", k):
                 continue
-            if readings(k)[0].tag.POS not in ("NOUN", "ADJF", "INFN"):
+            if readings(k)[0].tag.POS not in ("NOUN", "ADJF", "VERB"):
                 continue
             # How much more often than in other books, and how sure it is.
             usual = (total[k] - n + 5) / (size - inside)
