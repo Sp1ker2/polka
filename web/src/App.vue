@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue'
 import { books, loadBooks, problem, stats } from './api'
 import { number } from './text'
 import { dark, toggleTheme } from './theme'
 
+// Only in the version that works without a server.
+const DemoLine = import.meta.env.VITE_DEMO ? defineAsyncComponent(() => import('./demo/DemoLine.vue')) : null
 void loadBooks()
 </script>
 
 <template>
+  <component :is="DemoLine" v-if="DemoLine" />
   <header class="wide">
     <RouterLink to="/" class="name">Полка</RouterLink>
     <nav><RouterLink to="/guess">Угадай книгу</RouterLink></nav>

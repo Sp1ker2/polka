@@ -9,3 +9,4 @@ playwright-report
 .idea
 .DS_Store
 /cache
+/web/dist-pages

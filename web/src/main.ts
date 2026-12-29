@@ -7,7 +7,7 @@ import App from './App.vue'
 import SearchPage from './pages/SearchPage.vue'
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', component: SearchPage },
     { path: '/book/:id', component: () => import('./pages/BookPage.vue') },
@@ -18,4 +18,5 @@ const router = createRouter({
   ],
   scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path || to.hash ? undefined : { top: 0 }),
 })
+if (import.meta.env.VITE_DEMO) (await import('./demo/start')).start()
 createApp(App).use(router).mount('#app')
