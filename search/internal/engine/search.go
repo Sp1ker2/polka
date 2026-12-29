@@ -82,11 +82,14 @@ type term struct {
 	lemmas map[uint32]float32
 	group  int // words in the same quotes, 0: not in quotes
 	minus  bool
+	id     uint32  // the word just as it is written
+	bonus  float32 // for a passage that has it written so, when it is rare
 }
 
 const (
 	otherForm  = 0.88
 	candidates = 400
+	unusual    = 2.5 // a form is met about 12 times as rarely as its word
 	maxTerms   = 24
 )
 
@@ -188,6 +191,11 @@ func (x *Index) fill(e *term, word string, mode Mode, typing bool) {
 		}
 	}
 	e.idf = x.rare(most)
+	if known && x.freq[id] > 0 && e.group == 0 && !mode.NoForms {
+		if more := x.rare(x.freq[id]) - e.idf; more > unusual {
+			e.id, e.bonus = id, float32(more)
+		}
+	}
 }
 
 // begin returns the most frequent words with this beginning.
@@ -280,6 +288,13 @@ func (x *Index) gather(terms []term, allowed func(uint32) bool) (docs, seams []u
 		}
 		return docs, seams
 	}
+	// "ёго" is met far less often than "його". Without this the passages with
+	// just the asked spelling are lost among thousands with the other one.
+	for i := range terms {
+		if t := &terms[i]; t.bonus > 0 {
+			x.written(t.id, func(doc uint32) { total[doc] += t.bonus })
+		}
+	}
 	top := newTop(candidates)
 	for d, v := range total {
 		if v > 0 && top.fits(v) && allowed(uint32(d)) {
@@ -295,6 +310,27 @@ func (x *Index) gather(terms []term, allowed func(uint32) bool) (docs, seams []u
 		}
 	}
 	return docs, seams
+}
+
+// written finds the passages that have exactly this form. There are no lists for
+// forms, but looking through all the words takes about a millisecond.
+func (x *Index) written(id uint32, f func(doc uint32)) {
+	doc, left := uint32(0), x.freq[id]
+	for at := 0; left > 0; at++ {
+		i := slices.Index(x.tokens[at:], id)
+		if i < 0 {
+			return
+		}
+		at += i
+		left--
+		met := x.passages[doc+1].from > uint32(at) && x.passages[doc].from < uint32(at) && slices.Contains(x.tokens[x.passages[doc].from:at], id)
+		for x.passages[doc+1].from <= uint32(at) {
+			doc++
+		}
+		if !met {
+			f(doc)
+		}
+	}
 }
 
 // unwanted tells whether there is a word that was asked to be absent.

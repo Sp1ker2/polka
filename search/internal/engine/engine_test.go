@@ -171,6 +171,26 @@ func TestAcrossParagraphs(t *testing.T) {
 	}
 }
 
+// The asked spelling is one among many more passages than are looked at closely.
+func TestRareSpellingIsNotLost(t *testing.T) {
+	var many []string
+	for range 3 * candidates {
+		many = append(many, "Його тепер нема.")
+	}
+	many = append(many, "Чи бачив хто-небудь із сусідів ёго тепер, увечері, біля старої криниці?")
+	x, err := New([]Book{{ID: "old", Chapters: []Chapter{{Title: "1", Paragraphs: many}}}},
+		strings.NewReader("він\nйого 0\nёго 0\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := first(x, "ёго тепер"); !strings.HasPrefix(got, "Чи бачив") {
+		t.Errorf("found %q", got)
+	}
+	if got := first(x, "його тепер"); !strings.HasPrefix(got, "Його") {
+		t.Errorf("found %q", got)
+	}
+}
+
 func TestFilters(t *testing.T) {
 	x := build(t)
 	for _, r := range x.Search(Query{Text: "сонце день", Author: "Другий", Limit: 10}).Results {
