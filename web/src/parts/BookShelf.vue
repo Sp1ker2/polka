@@ -41,7 +41,7 @@ const sorted = computed(() =>
   background: repeating-linear-gradient(to bottom, light-dark(#c9ddd4, #0c1b18) 0 14px, transparent 28px calc(var(--row) - 16px), var(--wood) calc(var(--row) - 16px) calc(var(--row) - 5px), var(--wood-dark) calc(var(--row) - 5px) var(--row));
   border-inline: 12px solid var(--wood); border-top: 12px solid var(--wood); border-radius: 6px 6px 0 0;
 }
-li { height: var(--row); padding-bottom: 16px; display: flex; align-items: end; transition: translate .25s, opacity .25s; }
+li { height: var(--row); padding-bottom: 16px; display: flex; align-items: end; transition: translate .25s, filter .25s; }
 a {
   position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; writing-mode: vertical-rl; text-orientation: sideways; rotate: 180deg; padding: 12px 0; overflow: hidden;
   color: #fff; text-decoration: none; border-radius: 0 0 4px 4px; line-height: 1.08; transition: translate .18s;
@@ -49,12 +49,13 @@ a {
 }
 a:hover, a:focus-visible { translate: 0 -10px; }
 .t { flex: 1; min-height: 0; max-width: 100%; font: 600 15px/1.08 'Literata Variable', serif; overflow: hidden; text-align: center; display: flex; align-items: center; justify-content: center; }
-.a { font-size: 12px; opacity: .9; }
+.a { font-size: 12px; }
 a::before { content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 3px; background: #ffd98acc; }
 .b1::before { box-shadow: 0 -6px 0 -1px #ffd98acc; }
 .b2::before { height: 6px; background: #fff5; }
 .b3::before { bottom: 4px; height: 1.5px; box-shadow: 0 -4px 0 #ffd98acc; }
-.search li:not(.lit):not(.owl) { opacity: .28; }
+/* Not found: without colour, but the title can still be read. */
+.search li:not(.lit):not(.owl) { filter: grayscale(1) brightness(.78); }
 .search .lit { translate: 0 -14px; }
 /* The books are put on the shelf one after another; the last one makes the owl jump. */
 @media (prefers-reduced-motion: no-preference) {
