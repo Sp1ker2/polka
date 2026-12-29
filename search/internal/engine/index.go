@@ -33,8 +33,10 @@ type passage struct {
 // Index is everything the search needs, in memory. It never changes after New,
 // so any number of requests read it at the same time without locks.
 type Index struct {
-	Books    []Book
-	Words    *Words
+	Books []Book
+	Words *Words
+	// Text brings the paragraphs of a chapter when they are not kept in Books.
+	Text     func(book, chapter int) ([]string, error)
 	typos    *Typos
 	passages []passage
 	tokens   []uint32   // forms of all the words, in the order of the books
@@ -98,46 +100,56 @@ func New(books []Book, dictionary io.Reader) (*Index, error) {
 		ids[w], _ = x.Words.Find(w)
 	}
 
-	x.freq = make([]uint32, x.Words.Len())
-	x.forms = make([][]uint32, len(x.Words.names))
-	x.postings = make([][]byte, len(x.Words.names))
-	x.found = make([]uint32, len(x.Words.names))
-	last := make([]uint32, len(x.Words.names))
-	count := map[uint32]uint32{}
 	for _, p := range parts {
 		at := 0
 		for i, length := range p.lengths {
-			doc := uint32(len(x.passages))
 			p.passages[i].from = uint32(len(x.tokens))
 			x.passages = append(x.passages, p.passages[i])
-			clear(count)
 			for _, w := range p.words[at : at+length] {
-				id := ids[w]
-				x.tokens = append(x.tokens, id)
-				if x.freq[id]++; x.freq[id] == 1 {
-					for _, l := range x.Words.Lemmas(id) {
-						x.forms[l] = append(x.forms[l], id)
-					}
-				}
-				for _, l := range x.Words.Lemmas(id) {
-					count[l]++
-				}
+				x.tokens = append(x.tokens, ids[w])
 			}
 			at += length
-			for l, n := range count {
-				x.postings[l] = add(x.postings[l], doc-last[l], n)
-				last[l] = doc
-				x.found[l]++
-			}
 		}
 	}
 	x.passages = append(x.passages, passage{from: uint32(len(x.tokens))})
+	x.count()
+	return x, nil
+}
+
+// count makes the lists of passages from the words, which are already in place.
+func (x *Index) count() {
+	names := len(x.Words.names)
+	x.freq = make([]uint32, x.Words.Len())
+	x.forms = make([][]uint32, names)
+	x.postings = make([][]byte, names)
+	x.found = make([]uint32, names)
+	last := make([]uint32, names)
+	times := make([]uint32, names) // in this passage
+	var met []uint32
+	for doc := range uint32(len(x.passages) - 1) {
+		met = met[:0]
+		for _, id := range x.words(doc) {
+			x.freq[id]++
+			for _, l := range x.Words.Lemmas(id) {
+				if x.freq[id] == 1 {
+					x.forms[l] = append(x.forms[l], id)
+				}
+				if times[l]++; times[l] == 1 {
+					met = append(met, l)
+				}
+			}
+		}
+		for _, l := range met {
+			x.postings[l] = add(x.postings[l], doc-last[l], times[l])
+			last[l], times[l] = doc, 0
+			x.found[l]++
+		}
+	}
 	x.average = max(1, float64(len(x.tokens))/float64(max(1, len(x.passages)-1)))
 	for _, f := range x.forms {
 		slices.Sort(f)
 	}
 	x.typos = newTypos(x.Words, x.freq)
-	return x, nil
 }
 
 // add writes one more passage: the distance from the previous one and how many
@@ -190,6 +202,15 @@ func (x *Index) joined(doc uint32) []uint32 {
 func (x *Index) rare(found uint32) float64 {
 	n := float64(len(x.passages))
 	return math.Log(1 + (n-float64(found)+0.5)/(float64(found)+0.5))
+}
+
+// Lengths is how many words every book has.
+func (x *Index) Lengths() []int {
+	out := make([]int, len(x.Books))
+	for doc := range uint32(len(x.passages) - 1) {
+		out[x.passages[doc].book] += len(x.words(doc))
+	}
+	return out
 }
 
 type Stats struct {

@@ -2,10 +2,12 @@ package engine
 
 import (
 	"cmp"
+	"errors"
 	"math"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 )
 
@@ -67,6 +69,9 @@ type Answer struct {
 	Results []Result `json:"results"`
 	Books   []int    `json:"books"` // found by the title or the author
 	More    bool     `json:"more"`
+	// When the texts are far: how long they were brought and why it failed.
+	Waited time.Duration `json:"-"`
+	Err    error         `json:"-"`
 }
 
 // term is a word of the query with all the forms that suit it.
@@ -536,6 +541,7 @@ func (x *Index) Search(q Query) Answer {
 	if len(order) > 0 {
 		least = max(least, found[order[0]].Score*0.45)
 	}
+	var chosen []match
 	for n, i := range order {
 		if found[i].Score < least {
 			break
@@ -547,9 +553,18 @@ func (x *Index) Search(q Query) Answer {
 			a.More = true
 			break
 		}
-		r := found[i]
-		x.show(&r, laid[i], plus, all)
-		a.Results = append(a.Results, r)
+		a.Results = append(a.Results, found[i])
+		chosen = append(chosen, laid[i])
+	}
+	start := time.Now()
+	texts, err := x.texts(a.Results)
+	a.Waited = time.Since(start)
+	if err != nil {
+		a.Results, a.Err = []Result{}, err
+		return a
+	}
+	for i := range a.Results {
+		x.show(&a.Results[i], texts[i], chosen[i], plus, all)
 	}
 	a.Books = x.titles(plus)
 	return a
@@ -591,9 +606,27 @@ func (x *Index) titles(terms []term) []int {
 
 const around = 220 // letters shown on each side of what was found
 
+// texts gives the chapters of the results. Far ones are brought all at once.
+func (x *Index) texts(results []Result) ([][]string, error) {
+	out := make([][]string, len(results))
+	if x.Text == nil {
+		for i, r := range results {
+			out[i] = x.Books[r.Book].Chapters[r.Chapter].Paragraphs
+		}
+		return out, nil
+	}
+	errs := make([]error, len(results))
+	var all sync.WaitGroup
+	for i, r := range results {
+		all.Go(func() { out[i], errs[i] = x.Text(r.Book, r.Chapter) })
+	}
+	all.Wait()
+	return out, errors.Join(errs...)
+}
+
 // show cuts the piece of the text around the match and explains the match.
-func (x *Index) show(r *Result, m match, terms []term, all float64) {
-	paragraphs, words := x.Books[r.Book].Chapters[r.Chapter].Paragraphs, x.words(r.doc)
+func (x *Index) show(r *Result, paragraphs []string, m match, terms []term, all float64) {
+	words := x.words(r.doc)
 	text := paragraphs[r.Paragraph]
 	if r.Across {
 		text, words = text+"\n"+paragraphs[r.Paragraph+1], x.joined(r.doc)

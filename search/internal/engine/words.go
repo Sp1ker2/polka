@@ -76,8 +76,10 @@ func ReadWords(r io.Reader, more []string) (*Words, error) {
 			return nil, err
 		}
 	}
-	for form, there := range known {
-		if !there {
+	slices.Sort(more) // the same books always give the same index
+	for _, form := range more {
+		if !known[form] {
+			known[form] = true
 			entries = append(entries, entry{form, []uint32{uint32(len(w.names))}})
 			w.names = append(w.names, form)
 		}

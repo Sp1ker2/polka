@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"polka/search/internal/engine"
+	"polka/search/internal/library"
 )
 
 func TestAPI(t *testing.T) {
@@ -17,7 +18,7 @@ func TestAPI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := Handler(x, map[string]json.RawMessage{"a": json.RawMessage(`{"people":[]}`)})
+	h := Handler(library.Open(x, map[string]json.RawMessage{"a": json.RawMessage(`{"people":[]}`)}))
 	for _, c := range []struct {
 		path string
 		code int
@@ -36,6 +37,7 @@ func TestAPI(t *testing.T) {
 		{"/api/books/a/facts", 200, "people"},
 		{"/api/books/b/facts", 404, "error"},
 		{"/api/word?w=" + url.QueryEscape("цитата"), 200, `"total":15`},
+		{"/api/other", 404, "error"},
 		{"/api/word?w=нет", 404, "error"},
 		{"/api/quote", 200, "длинная цитата"},
 	} {

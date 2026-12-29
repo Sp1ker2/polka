@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"polka/search/internal/engine"
+	"polka/search/internal/library"
 	"polka/search/internal/web"
 )
 
@@ -40,7 +41,7 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	srv := &http.Server{Addr: ":8000", Handler: web.Handler(x, facts), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second}
+	srv := &http.Server{Addr: ":8000", Handler: web.Handler(library.Open(x, facts)), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second}
 	go func() {
 		<-ctx.Done()
 		end, cancel := context.WithTimeout(context.Background(), 5*time.Second)
