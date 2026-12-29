@@ -42,8 +42,9 @@ self.polkaFiles = {
   failed: () => tell({ kind: 'failed' }),
 }
 
-self.onmessage = async ({ data, origin }) => {
-  if (origin) return // the page that has started this thread has none, anybody else has
+self.onmessage = async (event) => {
+  if (event.origin !== '') return // the page that has started this thread has none, anybody else has
+  const { data } = event
   const { id } = data
   try {
     if ('prepare' in data) {
