@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: '.',
+  testIgnore: 'pages/**', // they have their own settings
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
