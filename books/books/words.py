@@ -34,10 +34,36 @@ def texts(book: dict) -> Iterator[str]:
         yield from chapter["paragraphs"]
 
 
+# How the books of the 19th century write what is written another way today.
+OLD = [
+    ("(?<=[лнтсздц])ё", "ьо"),  # слёзи
+    ("ё", "йо"),  # ёго
+    ("(?<=[аеєиіїоуюя’])і|^і", "ї"),  # своі, іх
+    ("^и", "і"),  # инший
+    ("(?<=с)ь(?=в)", ""),  # сьвіт
+    ("ґ", "г"),  # аґент
+    ("(?<=[бпвмфр])(?=[яюєї])", "’"),  # кровю
+]
+
+
+def modern(word: str) -> str:
+    """The word as it is written today, if the dictionary knows such a word, or the same word."""
+    known = {word}
+    for old, new in OLD:
+        known |= {re.sub(old, new, w) for w in known}
+    # The fewer changes the better.
+    for w in sorted(known - {word}, key=lambda w: (sum(a != b for a, b in zip(w, word, strict=False)), w)):
+        if morph.word_is_known(w.replace("’", "'")):
+            return w
+    return word
+
+
 @cache
 def readings(word: str) -> list:
     """What a word can be. Very unlikely readings are thrown away."""
-    found = morph.parse(word.replace("’", "'"))  # the dictionary has the straight one
+    if not morph.word_is_known(word.replace("’", "'")):  # the dictionary has the straight one
+        word = modern(word)
+    found = morph.parse(word.replace("’", "'"))
     return [found[0], *(p for p in found[1:6] if p.score >= 0.02)]
 
 

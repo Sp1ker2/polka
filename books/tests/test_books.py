@@ -2,7 +2,7 @@ from books.collect import body, chapter_title, order
 from books.facts import people
 from books.shelf import works
 from books.wiki import paragraphs, plain
-from books.words import build
+from books.words import build, modern
 
 
 def test_page_becomes_text():
@@ -77,3 +77,11 @@ def test_people_are_found_with_their_chapters():
     text = "Уранці прийшов Карпо Кайдаш і пішов. А потім стара Мотря говорила, що Карпо спить у хаті."
     book = {"author": "Іван Франко", "chapters": [{"paragraphs": [text] * 6}, {"paragraphs": ["Нікого."]}]}
     assert {p["name"]: p["chapters"] for p in people(book)} == {"Карпо": [12, 0], "Кайдаш": [6, 0], "Мотря": [6, 0]}
+
+
+def test_old_spelling_is_understood():
+    old = "ёго слёзи своі іх инший сьвіт аґент кровю зъіхав".replace("ъ", "’").split()
+    assert [modern(w) for w in old] == "його сльози свої їх інший світ агент кров’ю з’їхав".split()
+    assert modern("шлакоблокунь") == "шлакоблокунь"
+    _, forms = build({"ёго", "своі"})
+    assert forms["ёго"] & forms["його"] and "свій" in forms["своі"] & forms["своїми"]
