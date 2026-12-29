@@ -51,3 +51,10 @@ export function fit(title: string, width: number, length: number): number {
   }
   return 0
 }
+
+/** A quotation as it is written in Russian texts: quotes inside quotes are of the other kind. */
+export function quotation(text: string, book: { title: string; author: string }, chapter = ''): string {
+  const plain = text.trim().replace(/[ \t]+/g, ' ').replace(/ *\n+ */g, '\n')
+  const inside = plain.replace(/«/g, '„').replace(/»/g, '“')
+  return `«${inside}»\n${book.author}, «${book.title.replace(/«/g, '„').replace(/»/g, '“')}»${chapter && `, ${chapter}`}`
+}
