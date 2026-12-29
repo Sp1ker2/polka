@@ -68,7 +68,7 @@ test('searches nobody waits for are skipped', async () => {
 test('after a failure the reader can try again', async () => {
   Fake.starts = false
   const demo = library(() => new Fake())
-  expect(await demo.ask('books', '')).toMatchObject({ code: 503, body: expect.stringContaining('Не удалось загрузить библиотеку') })
+  expect(await demo.ask('books', '')).toMatchObject({ code: 503, body: expect.stringContaining('Не вдалося завантажити бібліотеку') })
   expect(Fake.all[0]!.dead).toBe(true)
   Fake.starts = true
   const found = demo.ask('search', 'q=a')

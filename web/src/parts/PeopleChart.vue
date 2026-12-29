@@ -11,13 +11,13 @@ const total = (p: number[]) => p.reduce((a, b) => a + b, 0)
 </script>
 
 <template>
-  <div class="chart" role="img" :aria-label="`Как часто имена встречаются в главах: ${people.map((p) => `${p.name} ${total(p.chapters)}`).join(', ')}`" @pointerleave="shown = null">
+  <div class="chart" role="img" :aria-label="`Як часто імена трапляються в розділах: ${people.map((p) => `${p.name} ${total(p.chapters)}`).join(', ')}`" @pointerleave="shown = null">
     <div v-for="(p, y) in people" :key="p.name" class="row">
       <span>{{ p.name }}</span>
       <div class="cells" :class="{ many: chapters.length > 90 }"><RouterLink v-for="(n, x) in p.chapters" :key="x" tabindex="-1" :to="`/read/${book}/${x}`" :aria-label="chapters[x]" :style="{ '--n': strength(n) + '%' }" @pointerenter="shown = [y, x]"></RouterLink></div>
     </div>
   </div>
-  <p class="soft note"><template v-if="shown">{{ chapters[shown[1]] }}: {{ people[shown[0]]!.name }}, {{ people[shown[0]]!.chapters[shown[1]] }} {{ plural(people[shown[0]]!.chapters[shown[1]]!, 'раз', 'раза', 'раз') }}</template><template v-else>Столбец — глава, чем гуще цвет, тем чаще в ней звучит имя.</template></p>
+  <p class="soft note"><template v-if="shown">{{ chapters[shown[1]] }}: {{ people[shown[0]]!.name }}, {{ people[shown[0]]!.chapters[shown[1]] }} {{ plural(people[shown[0]]!.chapters[shown[1]]!, 'раз', 'рази', 'разів') }}</template><template v-else>Стовпчик — розділ: що густіший колір, то частіше в ньому звучить ім’я.</template></p>
 </template>
 
 <style scoped>

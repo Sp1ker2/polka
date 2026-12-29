@@ -12,14 +12,14 @@ const index = books.value.findIndex((b) => b.id === id)
 const book = books.value[index]
 const facts = ref<Facts | null>(null)
 const similar = computed(() => (facts.value?.similar ?? []).flatMap((s) => books.value.find((b) => b.id === s) ?? []))
-const authors = [...new Set(books.value.map((b) => b.author))].sort((a, b) => a.localeCompare(b, 'ru'))
+const authors = [...new Set(books.value.map((b) => b.author))].sort((a, b) => a.localeCompare(b, 'uk'))
 const cloth = (author: string) => cloths[authors.indexOf(author) % cloths.length]
 // Where the reader has stopped: "chapter:paragraph".
 const [chapter, paragraph] = recall(`polka-at-${id}`).split(':')
 const goOn = chapter ? { path: `/read/${id}/${chapter}`, query: { p: paragraph } } : null
 onMounted(async () => {
   if (!book) return
-  document.title = `${book.title} — Полка`
+  document.title = `${book.title} — Полиця`
   facts.value = await get<Facts>(`books/${id}/facts`).catch(() => null)
 })
 </script>
@@ -32,30 +32,30 @@ onMounted(async () => {
       <div>
         <h1>{{ book.title }}</h1>
         <p class="by">{{ book.author }}, {{ book.year }}. {{ book.kind }}</p>
-        <p class="soft">{{ readingTime(book.words) }} чтения</p>
-        <p class="go"><RouterLink v-if="goOn" class="button" :to="goOn">Читать дальше</RouterLink><RouterLink :class="['button', { plain: goOn }]" :to="`/read/${id}/0`">{{ goOn ? 'С начала' : 'Читать' }}</RouterLink></p>
+        <p class="soft">{{ readingTime(book.words) }} читання</p>
+        <p class="go"><RouterLink v-if="goOn" class="button" :to="goOn">Читати далі</RouterLink><RouterLink :class="['button', { plain: goOn }]" :to="`/read/${id}/0`">{{ goOn ? 'Спочатку' : 'Читати' }}</RouterLink></p>
       </div>
     </div>
     <template v-if="facts">
       <section v-if="facts.people.length > 1 && book.chapters.length > 3">
-        <h2>Кто где появляется</h2>
+        <h2>Хто де з’являється</h2>
         <PeopleChart :people="facts.people" :chapters="book.chapters" :book="id" />
       </section>
       <section v-if="facts.words.length">
-        <h2>Слова этой книги</h2>
-        <p class="soft">Здесь они встречаются намного чаще, чем в остальных.</p>
+        <h2>Слова цієї книги</h2>
+        <p class="soft">Тут вони трапляються значно частіше, ніж в інших.</p>
         <ul class="words"><li v-for="w in facts.words" :key="w"><RouterLink :to="`/word/${w}`">{{ w }}</RouterLink></li></ul>
       </section>
       <section v-if="similar.length">
-        <h2>Близкие по словам</h2>
+        <h2>Близькі за словами</h2>
         <ul class="similar"><li v-for="b in similar" :key="b.id"><RouterLink :to="`/book/${b.id}`"><i :style="{ background: cloth(b.author) }"></i><span><b>{{ b.title }}</b><br />{{ b.author }}</span></RouterLink></li></ul>
       </section>
     </template>
     <section v-if="book.chapters.length > 1">
-      <h2>{{ book.chapters.length }} {{ plural(book.chapters.length, 'глава', 'главы', 'глав') }}</h2>
+      <h2>{{ book.chapters.length }} {{ plural(book.chapters.length, 'розділ', 'розділи', 'розділів') }}</h2>
       <ol class="chapters"><li v-for="(c, i) in book.chapters" :key="i"><RouterLink :to="`/read/${id}/${i}`">{{ c }}</RouterLink></li></ol>
     </section>
-    <p class="soft source">Текст: <a :href="book.source">Викитека</a></p>
+    <p class="soft source">Текст: <a :href="book.source">Вікіджерела</a></p>
   </div>
 </template>
 

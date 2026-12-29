@@ -6,11 +6,11 @@ import { dark } from '../theme'
 
 const props = defineProps<{ books: Book[]; lit?: Set<number>; chosen?: string }>()
 // Authors stand together, one colour for an author.
-const authors = computed(() => [...new Set(props.books.map((b) => b.author))].sort((a, b) => a.localeCompare(b, 'ru')))
+const authors = computed(() => [...new Set(props.books.map((b) => b.author))].sort((a, b) => a.localeCompare(b, 'uk')))
 const sorted = computed(() =>
   props.books
     .map((book, index) => ({ book, index, color: cloths[authors.value.indexOf(book.author) % cloths.length]!, ...spine(book) }))
-    .sort((a, b) => a.book.author.localeCompare(b.book.author, 'ru') || a.book.year - b.book.year),
+    .sort((a, b) => a.book.author.localeCompare(b.book.author, 'uk') || a.book.year - b.book.year),
 )
 </script>
 
@@ -43,7 +43,7 @@ const sorted = computed(() =>
 }
 li { height: var(--row); padding-bottom: 16px; display: flex; align-items: end; transition: translate .25s, opacity .25s; }
 a {
-  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; writing-mode: vertical-rl; rotate: 180deg; padding: 12px 0; overflow: hidden;
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; writing-mode: vertical-rl; text-orientation: sideways; rotate: 180deg; padding: 12px 0; overflow: hidden;
   color: #fff; text-decoration: none; border-radius: 0 0 4px 4px; line-height: 1.08; transition: translate .18s;
   box-shadow: inset 5px 0 6px -4px #fff6, inset -5px 0 8px -3px #0007;
 }

@@ -8,9 +8,9 @@ export interface Port { postMessage(order: Order): void; terminate(): void; onme
 type Question = { path: string; query: string } | { prepare: true }
 type Reply = { code: number; body: string }
 
-const old = 'Этот браузер слишком старый для поиска внутри страницы. Обновите его или откройте в другом.'
-const lost = 'Не удалось загрузить библиотеку. Проверьте интернет и попробуйте ещё раз.'
-const text = 'Не удалось загрузить текст. Проверьте интернет и попробуйте ещё раз.'
+const old = 'Цей браузер застарий для пошуку всередині сторінки. Оновіть його або відкрийте в іншому.'
+const lost = 'Не вдалося завантажити бібліотеку. Перевірте інтернет і спробуйте ще раз.'
+const text = 'Не вдалося завантажити текст. Перевірте інтернет і спробуйте ще раз.'
 const refuse = (error: string): Reply => ({ code: 503, body: JSON.stringify({ error }) })
 
 /** Asks the engine in the worker and starts it again if it could not start. */

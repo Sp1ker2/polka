@@ -10,7 +10,7 @@ const failed = ref('')
 // Books are long and short, so we count for every ten thousand words.
 const rows = computed(() => (used.value?.books ?? []).map((b) => ({ book: books.value[b.book]!, count: b.count, rate: (b.count / books.value[b.book]!.words) * 10_000 })).sort((a, b) => b.rate - a.rate).slice(0, 15))
 onMounted(async () => {
-  document.title = `${word} — Полка`
+  document.title = `${word} — Полиця`
   try {
     used.value = await get<Used>('word', { w: word })
   } catch (e) {
@@ -22,20 +22,20 @@ onMounted(async () => {
 <template>
   <div class="wide">
     <h1>{{ used?.word ?? word }}</h1>
-    <p v-if="failed" class="lead">{{ failed }}. <RouterLink :to="{ path: '/', query: { q: word } }">Поискать похожие</RouterLink></p>
+    <p v-if="failed" class="lead">{{ failed }}. <RouterLink :to="{ path: '/', query: { q: word } }">Пошукати схожі</RouterLink></p>
     <template v-if="used">
-      <p class="lead">{{ number(used.total) }} {{ plural(used.total, 'раз', 'раза', 'раз') }} в {{ used.books.length }} {{ plural(used.books.length, 'произведении', 'произведениях', 'произведениях') }}. <RouterLink :to="{ path: '/', query: { q: used.word } }">Показать места</RouterLink></p>
-      <h2>Где оно чаще всего</h2>
-      <p class="soft">На каждые 10 000 слов книги</p>
+      <p class="lead">{{ number(used.total) }} {{ plural(used.total, 'раз', 'рази', 'разів') }} у {{ used.books.length }} {{ plural(used.books.length, 'творі', 'творах', 'творах') }}. <RouterLink :to="{ path: '/', query: { q: used.word } }">Показати місця</RouterLink></p>
+      <h2>Де воно найчастіше</h2>
+      <p class="soft">На кожні 10 000 слів книги</p>
       <table>
         <tbody>
-          <tr v-for="r in rows" :key="r.book.id" :title="`${r.book.author}. ${r.book.title}: ${r.count} ${plural(r.count, 'раз', 'раза', 'раз')}`">
+          <tr v-for="r in rows" :key="r.book.id" :title="`${r.book.author}. ${r.book.title}: ${r.count} ${plural(r.count, 'раз', 'рази', 'разів')}`">
             <th scope="row"><RouterLink :to="`/book/${r.book.id}`">{{ r.book.title }}</RouterLink></th>
             <td><i :style="{ width: `calc((100% - 60px) * ${r.rate / rows[0]!.rate})` }"></i>{{ r.rate.toFixed(1).replace('.', ',') }}</td>
           </tr>
         </tbody>
       </table>
-      <h2>В каких формах</h2>
+      <h2>У яких формах</h2>
       <ul><li v-for="f in used.forms" :key="f.text">{{ f.text }} <span class="soft">{{ number(f.count) }}</span></li></ul>
     </template>
   </div>

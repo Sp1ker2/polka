@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
 import { books, loadBooks, problem, stats } from './api'
-import { number } from './text'
+import { number, plural } from './text'
 import { dark, toggleTheme } from './theme'
 
 // Only in the version that works without a server.
@@ -12,9 +12,9 @@ void loadBooks()
 <template>
   <component :is="DemoLine" v-if="DemoLine" />
   <header class="wide">
-    <RouterLink to="/" class="name">Полка</RouterLink>
-    <nav><RouterLink to="/guess">Угадай книгу</RouterLink></nav>
-    <button type="button" class="lamp" :class="{ on: dark }" :aria-label="dark ? 'Включить день' : 'Включить ночь'" :title="dark ? 'День' : 'Ночь'" @click="toggleTheme">
+    <RouterLink to="/" class="name">Полиця</RouterLink>
+    <nav><RouterLink to="/guess">Вгадай книгу</RouterLink></nav>
+    <button type="button" class="lamp" :class="{ on: dark }" :aria-label="dark ? 'Увімкнути день' : 'Увімкнути ніч'" :title="dark ? 'День' : 'Ніч'" @click="toggleTheme">
       <svg viewBox="0 0 60 64" width="52" height="56" aria-hidden="true">
         <path class="glow" d="M14 30 L-6 64 L66 64 L46 30Z" /><path d="M30 0V12" stroke="currentColor" stroke-width="2.5" />
         <path class="shade" d="M20 12h20l9 18H11z" /><circle class="bulb" cx="30" cy="32" r="5" />
@@ -22,13 +22,13 @@ void loadBooks()
     </button>
   </header>
   <main>
-    <p v-if="problem" class="wide problem" role="alert">{{ problem }} <button type="button" class="button plain" @click="loadBooks">Повторить</button></p>
+    <p v-if="problem" class="wide problem" role="alert">{{ problem }} <button type="button" class="button plain" @click="loadBooks">Повторити</button></p>
     <RouterView v-else-if="books.length" v-slot="{ Component, route }"><component :is="Component" :key="route.path" /></RouterView>
-    <p v-else class="wide soft">Расставляем книги…</p>
+    <p v-else class="wide soft">Розставляємо книги…</p>
   </main>
   <footer class="wide soft">
-    <p>Тексты: <a href="https://ru.wikisource.org">Викитека</a><template v-if="stats">, {{ number(stats.books) }} произведений и {{ number(stats.words) }} слов</template>.</p>
-    <a href="https://github.com/Sp1ker2/polka">Как это сделано</a>
+    <p>Тексти: <a href="https://uk.wikisource.org">Вікіджерела</a><template v-if="stats">, {{ number(stats.books) }} {{ plural(stats.books, 'твір', 'твори', 'творів') }} і {{ number(stats.words) }} {{ plural(stats.words, 'слово', 'слова', 'слів') }}</template>.</p>
+    <a href="https://github.com/Sp1ker2/polka">Як це зроблено</a>
   </footer>
 </template>
 

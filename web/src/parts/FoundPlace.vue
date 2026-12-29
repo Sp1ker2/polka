@@ -4,7 +4,7 @@ import { books, type Found } from '../api'
 
 const props = defineProps<{ found: Found }>()
 const book = computed(() => books.value[props.found.book]!)
-const how = { exact: 'точно', form: 'другая форма', typo: 'похоже', prefix: 'начало слова', none: 'нет' }
+const how = { exact: 'точно', form: 'інша форма', typo: 'схоже', prefix: 'початок слова', none: 'немає' }
 const place = computed(() => ({ path: `/read/${book.value.id}/${props.found.chapter}`, query: { p: props.found.paragraph, ...(props.found.across && { with: 1 }) } }))
 const most = computed(() => Math.max(...props.found.reasons.map((r) => r.value)))
 </script>
@@ -12,11 +12,11 @@ const most = computed(() => Math.max(...props.found.reasons.map((r) => r.value))
 <template>
   <article>
     <blockquote><template v-for="(p, i) in found.parts" :key="i"><mark v-if="p.hit">{{ p.t }}</mark><template v-else>{{ p.t }}</template></template></blockquote>
-    <p class="from"><RouterLink :to="place"><b>{{ book.title }}</b></RouterLink> <span class="soft">{{ book.author }}<template v-if="book.chapters.length > 1">. {{ book.chapters[found.chapter] }}</template><template v-if="found.across">. На стыке двух абзацев</template></span></p>
+    <p class="from"><RouterLink :to="place"><b>{{ book.title }}</b></RouterLink> <span class="soft">{{ book.author }}<template v-if="book.chapters.length > 1">. {{ book.chapters[found.chapter] }}</template><template v-if="found.across">. На стику двох абзаців</template></span></p>
     <details>
-      <summary>Почему нашлось: совпадение {{ Math.round(found.score * 100) }}%</summary>
+      <summary>Чому знайшлося: збіг {{ Math.round(found.score * 100) }}%</summary>
       <table>
-        <thead><tr><th>Вы написали</th><th>В книге</th><th>Важность слова</th></tr></thead>
+        <thead><tr><th>Ви написали</th><th>У книзі</th><th>Вага слова</th></tr></thead>
         <tbody>
           <tr v-for="(r, i) in found.reasons" :key="i" :class="r.kind">
             <td>{{ r.word }}</td><td><RouterLink v-if="r.found" :to="`/word/${r.found}`">{{ r.found }}</RouterLink> <span class="soft">{{ how[r.kind] }}</span></td>

@@ -32,23 +32,23 @@ function choose(i: number) {
   if (row.value > best.value) remember('polka-best', String((best.value = row.value)))
 }
 onMounted(() => {
-  document.title = 'Угадай книгу — Полка'
+  document.title = 'Вгадай книгу — Полиця'
   void next()
 })
 </script>
 
 <template>
   <div class="wide guess">
-    <h1>Угадай книгу</h1>
-    <p class="soft">Угадано подряд: {{ row }}. Лучший ряд: {{ best }}</p>
-    <p v-if="failed" class="problem" role="alert">{{ failed }} <button type="button" class="button plain" @click="next">Повторить</button></p>
+    <h1>Вгадай книгу</h1>
+    <p class="soft">Вгадано поспіль: {{ row }}. Найкраща серія: {{ best }}</p>
+    <p v-if="failed" class="problem" role="alert">{{ failed }} <button type="button" class="button plain" @click="next">Повторити</button></p>
     <template v-if="quote">
       <blockquote>{{ quote.text }}</blockquote>
       <ul><li v-for="i in options" :key="i"><button type="button" :disabled="chosen !== null" :class="{ right: chosen !== null && i === quote.book, wrong: chosen === i && !right }" @click="choose(i)"><b>{{ books[i]!.title }}</b><span>{{ books[i]!.author }}</span></button></li></ul>
       <p v-if="chosen !== null" class="end" role="status">
-        <b>{{ right ? 'Верно!' : `Это «${books[quote.book]!.title}».` }}</b>
-        <button type="button" class="button" @click="next">Следующая цитата</button>
-        <RouterLink :to="{ path: `/read/${books[quote.book]!.id}/${quote.chapter}`, query: { p: quote.paragraph } }">Открыть это место</RouterLink>
+        <b>{{ right ? 'Правильно!' : `Це «${books[quote.book]!.title}».` }}</b>
+        <button type="button" class="button" @click="next">Наступна цитата</button>
+        <RouterLink :to="{ path: `/read/${books[quote.book]!.id}/${quote.chapter}`, query: { p: quote.paragraph } }">Відкрити це місце</RouterLink>
       </p>
     </template>
   </div>

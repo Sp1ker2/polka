@@ -2,20 +2,20 @@ import { expect, test } from 'vitest'
 import { cloths, fit, plural, quotation, readingTime, spine } from './text'
 
 test('words agree with numbers', () => {
-  expect([1, 2, 5, 11, 12, 21, 104, 114].map((n) => plural(n, 'раз', 'раза', 'раз'))).toEqual(['раз', 'раза', 'раз', 'раз', 'раз', 'раз', 'раза', 'раз'])
-  expect([10, 180 * 45, 180 * 62, 180 * 60 * 23].map(readingTime)).toEqual(['1 минута', '45 минут', '1 час', '23 часа'])
+  expect([1, 2, 5, 11, 12, 21, 104, 114].map((n) => plural(n, 'раз', 'рази', 'разів'))).toEqual(['раз', 'рази', 'разів', 'разів', 'разів', 'раз', 'рази', 'разів'])
+  expect([10, 180 * 45, 180 * 62, 180 * 60 * 23].map(readingTime)).toEqual(['1 хвилина', '45 хвилин', '1 година', '23 години'])
 })
 
 test('a longer book is thicker, and a spine is always the same', () => {
-  const book = (words: number) => spine({ id: 'a', words, title: 'Нос', author: 'Николай Гоголь' })
+  const book = (words: number) => spine({ id: 'a', words, title: 'Хо', author: 'Михайло Коцюбинський' })
   expect(book(200_000).width).toBeGreaterThan(book(20_000).width)
   expect(book(5)).toEqual(book(5))
 })
 
 test('titles fit into the spines', () => {
-  expect(fit('Нос', 40, 120)).toBe(15)
-  expect(fit('Преступление и наказание', 70, 110)).toBeGreaterThan(12)
-  expect(fit('Преступление и наказание', 14, 110)).toBe(0)
+  expect(fit('Хо', 40, 120)).toBe(15)
+  expect(fit('Тіні забутих предків', 70, 110)).toBeGreaterThan(12)
+  expect(fit('Тіні забутих предків', 14, 110)).toBe(0)
 })
 
 test('white letters are readable on every spine', () => {
@@ -26,7 +26,7 @@ test('white letters are readable on every spine', () => {
 })
 
 test('a quotation has its author, and quotes inside quotes', () => {
-  const book = { title: 'Анна Каренина', author: 'Лев Толстой' }
-  expect(quotation(' Все смешалось  в доме. ', book, 'Часть первая, I')).toBe('«Все смешалось в доме.»\nЛев Толстой, «Анна Каренина», Часть первая, I')
-  expect(quotation('Сказал: «да»\n\n и ушёл', book)).toBe('«Сказал: „да“\nи ушёл»\nЛев Толстой, «Анна Каренина»')
+  const book = { title: 'Лісова пісня', author: 'Леся Українка' }
+  expect(quotation(' Ні! Я жива!  Я буду вічно жити! ', book, 'Дія третя')).toBe('«Ні! Я жива! Я буду вічно жити!»\nЛеся Українка, «Лісова пісня», Дія третя')
+  expect(quotation('Сказав: «так»\n\n і пішов', book)).toBe('«Сказав: „так“\nі пішов»\nЛеся Українка, «Лісова пісня»')
 })

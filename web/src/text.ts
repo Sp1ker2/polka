@@ -3,14 +3,14 @@ export function plural(n: number, one: string, few: string, many: string): strin
   if (d === 1 && h !== 11) return one
   return d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many
 }
-export const number = (n: number) => new Intl.NumberFormat('ru').format(n)
+export const number = (n: number) => new Intl.NumberFormat('uk').format(n)
 
 /** Reading aloud in the head: about 180 words a minute. */
 export function readingTime(words: number): string {
   const minutes = Math.max(1, Math.round(words / 180))
-  if (minutes < 60) return `${minutes} ${plural(minutes, 'минута', 'минуты', 'минут')}`
+  if (minutes < 60) return `${minutes} ${plural(minutes, 'хвилина', 'хвилини', 'хвилин')}`
   const hours = Math.round(minutes / 60)
-  return `${hours} ${plural(hours, 'час', 'часа', 'часов')}`
+  return `${hours} ${plural(hours, 'година', 'години', 'годин')}`
 }
 
 /** Colours of the spines: one for an author, white letters are readable on each. */
@@ -52,7 +52,7 @@ export function fit(title: string, width: number, length: number): number {
   return 0
 }
 
-/** A quotation as it is written in Russian texts: quotes inside quotes are of the other kind. */
+/** A quotation as it is written in Ukrainian texts: quotes inside quotes are of the other kind. */
 export function quotation(text: string, book: { title: string; author: string }, chapter = ''): string {
   const plain = text.trim().replace(/[ \t]+/g, ' ').replace(/ *\n+ */g, '\n')
   const inside = plain.replace(/«/g, '„').replace(/»/g, '“')

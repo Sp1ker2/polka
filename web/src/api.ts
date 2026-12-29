@@ -19,10 +19,10 @@ export async function get<T>(path: string, params: Record<string, string> = {}, 
     response = await fetch(`/api/${path}${query && `?${query}`}`, { signal })
   } catch (e) {
     if (signal?.aborted) throw e
-    throw new Refused('Нет связи с библиотекой. Проверьте интернет и попробуйте ещё раз.')
+    throw new Refused('Немає зв’язку з бібліотекою. Перевірте інтернет і спробуйте ще раз.')
   }
   const body = await response.json().catch(() => null)
-  if (!response.ok || body === null) throw new Refused(body?.error ?? 'Библиотека не ответила. Попробуйте ещё раз.')
+  if (!response.ok || body === null) throw new Refused(body?.error ?? 'Бібліотека не відповіла. Спробуйте ще раз.')
   return body as T
 }
 

@@ -15,8 +15,8 @@ const answer = ref<Answer | null>(null)
 const failed = ref('')
 const off = reactive({ notypos: false, noforms: false, noorder: false })
 const field = useTemplateRef('field')
-const examples = ['чудное мгновение помню я', 'все счасливые семьи похожы', 'vjhjp b cjkywt ltym xeltcysq', 'тройка птица кто тебя придумал', 'тварь дражайшая или право имею']
-const authors = computed(() => [...new Set(books.value.map((b) => b.author))].sort((a, b) => a.localeCompare(b, 'ru')))
+const examples = ['еней був парубак маторний', 'як умру то поховайте', 'htdt nf cnjuyt lysgh ibhjrbq', 'без надії буду сподіватись', 'люди дивуються чому я весела']
+const authors = computed(() => [...new Set(books.value.map((b) => b.author))].sort((a, b) => a.localeCompare(b, 'uk')))
 const lit = computed(() => new Set([...(answer.value?.books ?? []), ...(answer.value?.results.map((r) => r.book) ?? [])]))
 const changed = computed(() => answer.value?.words.filter((w) => w.kind === 'typo' && w.as) ?? [])
 const unknown = computed(() => answer.value?.words.filter((w) => w.kind === 'unknown') ?? [])
@@ -55,7 +55,7 @@ watch(() => [one(route.query.q), one(route.query.author)] as const, ([q, a]) => 
   author.value = a
 })
 onMounted(() => {
-  document.title = 'Полка'
+  document.title = 'Полиця'
   void search()
   if (matchMedia('(pointer: fine)').matches) field.value?.focus()
 })
@@ -63,36 +63,36 @@ onMounted(() => {
 
 <template>
   <div class="wide">
-    <h1>Помните фразу, но не помните книгу?</h1>
+    <h1>Пам’ятаєте фразу, але не пам’ятаєте книгу?</h1>
     <form role="search" @submit.prevent="search()">
-      <input ref="field" v-model="text" type="search" maxlength="300" placeholder="Пишите как помните, можно с ошибками" aria-label="Фраза из книги" autocomplete="off" spellcheck="false" />
+      <input ref="field" v-model="text" type="search" maxlength="300" placeholder="Пишіть, як пам’ятаєте, можна з помилками" aria-label="Фраза з книги" autocomplete="off" spellcheck="false" />
     </form>
     <div v-if="text" class="tools">
-      <label>Автор <select v-model="author"><option value="">любой</option><option v-for="a in authors" :key="a">{{ a }}</option></select></label>
+      <label>Автор <select v-model="author"><option value="">будь-який</option><option v-for="a in authors" :key="a">{{ a }}</option></select></label>
       <details>
-        <summary>Как искать</summary>
-        <label><input type="checkbox" :checked="!off.notypos" @change="off.notypos = !off.notypos" /> прощать опечатки</label>
-        <label><input type="checkbox" :checked="!off.noforms" @change="off.noforms = !off.noforms" /> искать другие формы слов</label>
-        <label><input type="checkbox" :checked="!off.noorder" @change="off.noorder = !off.noorder" /> учитывать порядок слов</label>
-        <p class="soft">«В кавычках» — точно слово в слово. Минус перед словом убирает места, где оно есть.</p>
+        <summary>Як шукати</summary>
+        <label><input type="checkbox" :checked="!off.notypos" @change="off.notypos = !off.notypos" /> пробачати помилки</label>
+        <label><input type="checkbox" :checked="!off.noforms" @change="off.noforms = !off.noforms" /> шукати інші форми слів</label>
+        <label><input type="checkbox" :checked="!off.noorder" @change="off.noorder = !off.noorder" /> зважати на порядок слів</label>
+        <p class="soft">«У лапках» — точно слово в слово. Мінус перед словом прибирає місця, де воно є.</p>
       </details>
     </div>
     <ul v-else class="examples"><li v-for="e in examples" :key="e"><button type="button" @click="text = e">{{ e }}</button></li></ul>
 
     <p v-if="failed" class="problem" role="alert">{{ failed }}</p>
-    <section v-if="answer" aria-label="Что нашлось" class="answer">
+    <section v-if="answer" aria-label="Що знайшлося" class="answer">
       <p class="soft state" role="status">
-        <template v-if="answer.query !== text.trim() && answer.query !== text">Раскладка исправлена: «{{ answer.query }}». </template>
-        <template v-if="changed.length">Прочитано как <template v-for="(w, i) in changed" :key="i">{{ i ? ', ' : '' }}«{{ w.as }}» вместо «{{ w.text }}»</template>. </template>
-        <template v-if="unknown.length">Таких слов в книгах нет: {{ unknown.map((w) => w.text).join(', ') }}. </template>
-        <template v-if="stats">Просмотрено {{ number(stats.words) }} слов за {{ (answer.micros / 1000).toFixed(1).replace('.', ',') }} мс.</template>
+        <template v-if="answer.query !== text.trim() && answer.query !== text">Розкладку виправлено: «{{ answer.query }}». </template>
+        <template v-if="changed.length">Прочитано як <template v-for="(w, i) in changed" :key="i">{{ i ? ', ' : '' }}«{{ w.as }}» замість «{{ w.text }}»</template>. </template>
+        <template v-if="unknown.length">Таких слів у книгах немає: {{ unknown.map((w) => w.text).join(', ') }}. </template>
+        <template v-if="stats">Переглянуто {{ number(stats.words) }} слів за {{ (answer.micros / 1000).toFixed(1).replace('.', ',') }} мс.</template>
       </p>
-      <p v-if="!answer.results.length && !answer.books.length" class="nothing">Ничего похожего. Попробуйте другие слова из этой фразы, лучше редкие.</p>
+      <p v-if="!answer.results.length && !answer.books.length" class="nothing">Нічого схожого. Спробуйте інші слова з цієї фрази, краще рідкісні.</p>
       <FoundPlace v-for="r in answer.results" :key="`${r.book}/${r.chapter}/${r.paragraph}`" :found="r" />
-      <button v-if="answer.more" type="button" class="button plain" @click="search(true)">Показать ещё</button>
+      <button v-if="answer.more" type="button" class="button plain" @click="search(true)">Показати ще</button>
     </section>
   </div>
-  <section class="wide library" aria-label="Все книги"><BookShelf :books="books" :lit="lit" /></section>
+  <section class="wide library" aria-label="Усі книги"><BookShelf :books="books" :lit="lit" /></section>
 </template>
 
 <style scoped>

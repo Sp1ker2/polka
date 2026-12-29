@@ -31,7 +31,7 @@ onMounted(async () => {
     failed.value = (e as Error).message
     return
   }
-  document.title = `${book?.title} — Полка`
+  document.title = `${book?.title} — Полиця`
   await nextTick()
   const all = [...document.querySelectorAll<HTMLElement>('[data-p]')]
   if (marked.value >= 0) all[marked.value]?.scrollIntoView({ block: 'center' })
@@ -48,7 +48,7 @@ onBeforeUnmount(() => watcher?.disconnect())
 function pick() {
   const selection = getSelection()
   const word = selection?.toString().trim() ?? ''
-  if (!/^[а-яё]+$/i.test(word)) return (picked.value = null)
+  if (!/^[а-яіїєґ'’ʼ]+$/i.test(word)) return (picked.value = null)
   const box = selection!.getRangeAt(0).getBoundingClientRect()
   picked.value = { word, x: Math.min(innerWidth - 190, Math.max(8, box.left)), y: box.top + scrollY }
 }
@@ -67,9 +67,9 @@ async function quote() {
   const link = new URL(router.resolve({ path: `/read/${id}/${number}`, query: { p: quoted.value.paragraph } }).href, location.href)
   try {
     await navigator.clipboard.writeText(`${quotation(quoted.value.text, book, book.chapters.length > 1 ? chapter.value!.title : '')}\n${link}`)
-    quoted.value.done = 'Скопировано'
+    quoted.value.done = 'Скопійовано'
   } catch {
-    quoted.value.done = 'Браузер не разрешил'
+    quoted.value.done = 'Браузер не дозволив'
   }
 }
 onMounted(() => document.addEventListener('selectionchange', select))
@@ -87,22 +87,22 @@ onBeforeUnmount(() => removeEventListener('keydown', keys))
 <template>
   <article class="page" :style="{ '--size': size + 'px' }">
     <div class="bar">
-      <RouterLink :to="`/book/${id}`">{{ book?.title ?? 'К книге' }}</RouterLink>
-      <span><button type="button" aria-label="Мельче" @click="resize(-1)">А</button><button type="button" aria-label="Крупнее" class="more" @click="resize(1)">А</button></span>
+      <RouterLink :to="`/book/${id}`">{{ book?.title ?? 'До книги' }}</RouterLink>
+      <span><button type="button" aria-label="Дрібніше" @click="resize(-1)">А</button><button type="button" aria-label="Більше" class="more" @click="resize(1)">А</button></span>
     </div>
     <p v-if="failed" class="problem" role="alert">{{ failed }}</p>
     <template v-if="chapter">
       <h1 v-if="book && book.chapters.length > 1">{{ chapter.title }}</h1><h1 v-else>{{ book?.title }}</h1>
-      <div class="text" lang="ru" @dblclick="pick" @pointerdown="picked = null">
+      <div class="text" lang="uk" @dblclick="pick" @pointerdown="picked = null">
         <p v-for="(p, i) in chapter.paragraphs" :key="i" :data-p="i" :class="{ verse: p.includes('\n'), marked: i === marked || (both && i === marked + 1) }">{{ p }}</p>
       </div>
-      <nav v-if="book" aria-label="Главы">
+      <nav v-if="book" aria-label="Розділи">
         <RouterLink v-if="number > 0" class="button plain" :to="`/read/${id}/${number - 1}`">Назад</RouterLink><span v-else></span>
-        <RouterLink v-if="number + 1 < book.chapters.length" class="button" :to="`/read/${id}/${number + 1}`">Дальше: {{ book.chapters[number + 1] }}</RouterLink>
+        <RouterLink v-if="number + 1 < book.chapters.length" class="button" :to="`/read/${id}/${number + 1}`">Далі: {{ book.chapters[number + 1] }}</RouterLink>
       </nav>
     </template>
-    <RouterLink v-if="picked" class="button pick" :to="`/word/${picked.word}`" :style="{ left: picked.x + 'px', top: picked.y - 50 + 'px' }">Где ещё есть это слово</RouterLink>
-    <button v-if="quoted" type="button" class="button pick" :style="{ left: quoted.x + 'px', top: quoted.y + 'px' }" @pointerdown.prevent @click="quote"><span aria-live="polite">{{ quoted.done || 'Скопировать цитату' }}</span></button>
+    <RouterLink v-if="picked" class="button pick" :to="`/word/${picked.word}`" :style="{ left: picked.x + 'px', top: picked.y - 50 + 'px' }">Де ще є це слово</RouterLink>
+    <button v-if="quoted" type="button" class="button pick" :style="{ left: quoted.x + 'px', top: quoted.y + 'px' }" @pointerdown.prevent @click="quote"><span aria-live="polite">{{ quoted.done || 'Скопіювати цитату' }}</span></button>
   </article>
 </template>
 

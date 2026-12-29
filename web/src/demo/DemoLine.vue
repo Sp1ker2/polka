@@ -14,18 +14,18 @@ watch(() => [route.path, state.stage] as const, ([path, stage]) => {
 
 const part = computed(() => (state.total ? Math.min(1, state.loaded / state.total) : 0))
 const says = computed(() => {
-  const [name, end] = state.stage === 'start' ? ['Загружаем библиотеку', 'Открываем'] : ['Загружаем поиск', 'Готовим поиск']
+  const [name, end] = state.stage === 'start' ? ['Завантажуємо бібліотеку', 'Відкриваємо'] : ['Завантажуємо пошук', 'Готуємо пошук']
   if (part.value === 1) return `${end}…`
-  return part.value ? `${name}: ${Math.round(part.value * 100)}% из ${(state.total / 1e6).toFixed(1).replace('.', ',')} МБ` : `${name}…`
+  return part.value ? `${name}: ${Math.round(part.value * 100)}% із ${(state.total / 1e6).toFixed(1).replace('.', ',')} МБ` : `${name}…`
 })
 </script>
 
 <template>
   <div class="wide soft demo">
-    <p v-if="state.stage === 'failed'" role="alert">Поиск не загрузился. <button type="button" @click="demo.retry">Повторить</button></p>
-    <p v-else-if="state.stage === 'start' || state.stage === 'index'" class="load">{{ says }}<progress :value="part" aria-label="Загрузка"></progress></p>
-    <p v-else>Работает в вашем браузере, без сервера</p>
-    <a href="https://sp1ker2.github.io/" target="_top">Все проекты</a>
+    <p v-if="state.stage === 'failed'" role="alert">Пошук не завантажився. <button type="button" @click="demo.retry">Повторити</button></p>
+    <p v-else-if="state.stage === 'start' || state.stage === 'index'" class="load">{{ says }}<progress :value="part" aria-label="Завантаження"></progress></p>
+    <p v-else>Працює у вашому браузері, без сервера</p>
+    <a href="https://sp1ker2.github.io/" target="_top">Усі проєкти</a>
   </div>
 </template>
 
