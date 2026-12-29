@@ -62,7 +62,7 @@ type failure struct {
 	Text string `json:"error"`
 }
 
-var offline = failure{"Не удалось загрузить текст. Проверьте интернет и попробуйте ещё раз"}
+var offline = failure{"Не вдалося завантажити текст. Перевірте інтернет і спробуйте ще раз"}
 
 // Ask answers a path after /api/ with a status and a value for JSON.
 func (l *Library) Ask(path string, v url.Values) (int, any) {
@@ -80,21 +80,21 @@ func (l *Library) Ask(path string, v url.Values) (int, any) {
 		if f, ok := l.Facts[parts[1]]; ok {
 			return 200, f
 		}
-		return 404, failure{"Такой книги нет"}
+		return 404, failure{"Такої книги немає"}
 	case len(parts) == 3 && parts[0] == "books":
 		return l.chapter(parts[1], parts[2])
 	}
-	return 404, failure{"Такой страницы нет"}
+	return 404, failure{"Такої сторінки немає"}
 }
 
 func (l *Library) search(v url.Values) (int, any) {
 	q := v.Get("q")
 	if utf8.RuneCountInString(q) > maxQuery {
-		return 400, failure{"Слишком длинный запрос: не больше 300 букв"}
+		return 400, failure{"Задовгий запит: не більше ніж 300 літер"}
 	}
 	offset, err := strconv.Atoi(v.Get("offset"))
 	if v.Get("offset") != "" && (err != nil || offset < 0 || offset > maxDepth) {
-		return 400, failure{"Так далеко листать нельзя"}
+		return 400, failure{"Так далеко гортати не можна"}
 	}
 	start := time.Now()
 	a := l.Index.Search(engine.Query{
@@ -114,14 +114,14 @@ func (l *Library) word(word string) (int, any) {
 	if u, ok := l.Index.Used(word); ok && len(word) < 100 {
 		return 200, u
 	}
-	return 404, failure{"Такого слова в книгах нет"}
+	return 404, failure{"Такого слова в книгах немає"}
 }
 
 func (l *Library) chapter(id, number string) (int, any) {
 	i := slices.IndexFunc(l.Books, func(b Book) bool { return b.ID == id })
 	c, err := strconv.Atoi(number)
 	if i < 0 || err != nil || c < 0 || c >= len(l.Books[i].Chapters) {
-		return 404, failure{"Такой главы нет"}
+		return 404, failure{"Такого розділу немає"}
 	}
 	paragraphs, err := l.Text(i, c)
 	if err != nil {
@@ -147,5 +147,5 @@ func (l *Library) quote() (int, any) {
 			return 200, map[string]any{"book": b, "chapter": c, "paragraph": p, "text": paragraphs[p]}
 		}
 	}
-	return 404, failure{"Нет подходящей цитаты"}
+	return 404, failure{"Немає відповідної цитати"}
 }

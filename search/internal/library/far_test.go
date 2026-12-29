@@ -22,16 +22,16 @@ type file struct {
 func (f *file) Close() error { f.done(f.Bytes()); return nil }
 
 func pack(t *testing.T) (*Library, map[string][]byte) {
-	long := strings.Repeat("Длинный рассказ про кота. ", 2000) // nearly 90 kilobytes
+	long := strings.Repeat("Довга оповідка про кота. ", 2000) // nearly 90 kilobytes
 	x, err := engine.New([]engine.Book{
-		{ID: "a", Title: "Зима", Author: "Первый", Chapters: []engine.Chapter{
-			{Title: "1", Paragraphs: []string{"Мороз и солнце.", "День чудесный, мороза нет."}},
-			{Title: "2", Paragraphs: []string{long, "Кот спит, мороз на дворе. " + strings.Repeat("Тихо и темно. ", 14)}},
-			{Title: "3", Paragraphs: []string{long, long, "Солнце село."}},
-			{Title: "Пусто"},
+		{ID: "a", Title: "Зима", Author: "Перший", Chapters: []engine.Chapter{
+			{Title: "1", Paragraphs: []string{"Мороз і сонце.", "День чудовий, мороза немає."}},
+			{Title: "2", Paragraphs: []string{long, "Кіт спить, мороз надворі. " + strings.Repeat("Тихо й темно. ", 14)}},
+			{Title: "3", Paragraphs: []string{long, long, "Сонце сіло."}},
+			{Title: "Порожньо"},
 		}},
-		{ID: "b", Title: "Лето", Author: "Второй", Chapters: []engine.Chapter{{Title: "1", Paragraphs: []string{"Солнце и кот."}}}},
-	}, strings.NewReader("мороз кот солнце\nкот 1\nкота 1\nмороз 0\nмороза 0\nсолнце 2\n"))
+		{ID: "b", Title: "Літо", Author: "Другий", Chapters: []engine.Chapter{{Title: "1", Paragraphs: []string{"Сонце і кіт."}}}},
+	}, strings.NewReader("мороз кіт сонце\nкота 1\nкіт 1\nмороз 0\nмороза 0\nсонце 2\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,8 +75,8 @@ func TestFarLibraryAnswersTheSame(t *testing.T) {
 	far := unpack(t, files, func(name string) ([]byte, error) { return files[name], nil })
 	for _, q := range [][2]string{
 		{"books", ""}, {"books/a/facts", ""}, {"books/b/facts", ""}, {"books/a/0", ""}, {"books/a/1", ""}, {"books/a/2", ""}, {"books/a/3", ""}, {"books/a/4", ""}, {"books/b/0", ""},
-		{"search", "q=морос+и+сонце"}, {"search", "q=кот"}, {"search", "q=кот+-мороз"}, {"search", `q="солнце+день"`}, {"search", "q=cjkywt"}, {"search", "q=солнце&author=Второй"}, {"search", "q=зима"}, {"search", ""},
-		{"word", "w=кота"}, {"word", "w=дом"}, {"nothing", ""},
+		{"search", "q=морос+і+сонцє"}, {"search", "q=кіт"}, {"search", "q=кіт+-мороз"}, {"search", `q="сонце+день"`}, {"search", "q=cjywt"}, {"search", "q=сонце&author=Другий"}, {"search", "q=зима"}, {"search", ""},
+		{"word", "w=кота"}, {"word", "w=дім"}, {"nothing", ""},
 	} {
 		code, want := body(near, q[0], q[1])
 		farCode, got := body(far, q[0], q[1])
@@ -84,7 +84,7 @@ func TestFarLibraryAnswersTheSame(t *testing.T) {
 			t.Errorf("%v: %d %v, want %d %v", q, farCode, got, code, want)
 		}
 	}
-	if code, q := body(far, "quote", ""); code != 200 || !strings.HasPrefix(q["text"].(string), "Кот спит") {
+	if code, q := body(far, "quote", ""); code != 200 || !strings.HasPrefix(q["text"].(string), "Кіт спить") {
 		t.Error(code, q)
 	}
 }
@@ -121,7 +121,7 @@ func TestPartIsBroughtOnce(t *testing.T) {
 	})
 	var all sync.WaitGroup
 	for range 20 {
-		all.Go(func() { l.Ask("search", url.Values{"q": {"солнце"}}) })
+		all.Go(func() { l.Ask("search", url.Values{"q": {"сонце"}}) })
 	}
 	all.Wait()
 	for name, n := range asked {

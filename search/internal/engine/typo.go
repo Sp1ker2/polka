@@ -21,11 +21,17 @@ type Typos struct {
 
 const maxWord = 40
 
-// code gives a letter its number: 1..32 for "а".."я".
+// code gives a letter its number: 1..32 for "а".."я", then the letters that stand apart in Unicode.
 func code(r rune) byte {
 	switch {
 	case r >= 'а' && r <= 'я':
 		return byte(r-'а') + 1
+	case r == 'і':
+		return 33
+	case r == 'ї':
+		return 34
+	case r == 'є':
+		return 35
 	case r >= 'a' && r <= 'z':
 		return byte(r-'a') + 40
 	case r >= '0' && r <= '9':
@@ -44,7 +50,7 @@ func encode(s string) []byte {
 
 // similar are letters that people mix up by ear.
 var similar = func() (t [128][128]bool) {
-	for _, pair := range strings.Fields("ао еи ия яе ея эе ыи уо юу ую бп вф гк дт жш зс щш чщ цс тс ьъ йи гх хк гв") {
+	for _, pair := range strings.Fields("ао еи иі їі єе яа ую оу ву бп вф гк гх хк дт дз зж жш зс сш щш чщ шч цс цт ьй йі йї") {
 		p := encode(pair)
 		t[p[0]][p[1]], t[p[1]][p[0]] = true, true
 	}
@@ -53,7 +59,7 @@ var similar = func() (t [128][128]bool) {
 
 // neighbours are keys that are next to each other.
 var neighbours = func() (t [128][128]bool) {
-	rows := []string{"йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"}
+	rows := []string{"йцукенгшщзхї", "фівапролджє", "ячсмитьбю"}
 	for y, row := range rows {
 		keys := encode(row)
 		for x, k := range keys {
@@ -94,7 +100,7 @@ func lost(word []byte, i int) float32 {
 	if i > 0 && word[i] == word[i-1] {
 		return 0.4
 	}
-	if word[i] == 29 || word[i] == 27 { // "ь", "ъ"
+	if word[i] == 29 { // "ь"
 		return 0.5
 	}
 	return 0.9

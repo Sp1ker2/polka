@@ -54,7 +54,7 @@ func bend(r *rand.Rand, x *engine.Index, w []string) []string {
 // slip makes a typing mistake in half of the long words.
 func slip(r *rand.Rand, _ *engine.Index, w []string) []string {
 	out := slices.Clone(w)
-	alphabet := []rune("абвгдежзийклмнопрстуфхцчшщъыьэюя")
+	alphabet := []rune("абвгдеєжзиіїйклмнопрстуфхцчшщьюя")
 	for n, word := range out {
 		l := []rune(word)
 		if len(l) < 5 || r.IntN(2) == 0 {
@@ -115,10 +115,10 @@ func main() {
 	}
 	spoils := []spoil{
 		{"слово в слово", func(_ *rand.Rand, _ *engine.Index, w []string) []string { return w }},
-		{"забыты слова", forget},
-		{"другие формы", bend},
-		{"опечатки", slip},
-		{"всё сразу", func(r *rand.Rand, x *engine.Index, w []string) []string {
+		{"забуті слова", forget},
+		{"інші форми", bend},
+		{"помилки", slip},
+		{"усе разом", func(r *rand.Rand, x *engine.Index, w []string) []string {
 			return slip(r, x, bend(r, x, forget(r, x, w)))
 		}},
 	}
@@ -126,12 +126,12 @@ func main() {
 		name string
 		mode engine.Mode
 	}{
-		{"весь поиск", engine.Mode{}},
-		{"без форм слов", engine.Mode{NoForms: true}},
-		{"без опечаток", engine.Mode{NoTypos: true}},
-		{"без порядка слов", engine.Mode{NoOrder: true}},
+		{"увесь пошук", engine.Mode{}},
+		{"без форм слів", engine.Mode{NoForms: true}},
+		{"без помилок", engine.Mode{NoTypos: true}},
+		{"без порядку слів", engine.Mode{NoOrder: true}},
 	}
-	fmt.Printf("Нужное место на первом месте / в первой десятке, %% из %d\n\n| Что помнит человек |", *n)
+	fmt.Printf("Потрібне місце перше / у першій десятці, %% із %d\n\n| Що пам’ятає людина |", *n)
 	for _, m := range modes {
 		fmt.Printf(" %s |", m.name)
 	}
@@ -205,8 +205,8 @@ func main() {
 				right++
 			}
 		}
-		name := map[bool]string{true: "без кавычек", false: "в кавычках"}[quotes == ""]
-		fmt.Printf("\nФраза на стыке двух абзацев, %s: %d из %d в первой десятке", name, right, all)
+		name := map[bool]string{true: "без лапок", false: "у лапках"}[quotes == ""]
+		fmt.Printf("\nФраза на стику двох абзаців, %s: %d із %d у першій десятці", name, right, all)
 		good = good && right*100 >= all*95
 	}
 	fmt.Println()
@@ -214,7 +214,7 @@ func main() {
 	at := func(q float64) time.Duration {
 		return times[int(q*float64(len(times)-1))].Round(100 * time.Microsecond)
 	}
-	fmt.Printf("\nВремя ответа: обычно %v, в худшем 1%% случаев %v\n", at(.5), at(.99))
+	fmt.Printf("\nЧас відповіді: зазвичай %v, у найгіршому 1%% випадків %v\n", at(.5), at(.99))
 	if !good {
 		fmt.Println("CHECK FAILED")
 		os.Exit(1)
