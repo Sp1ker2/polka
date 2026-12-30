@@ -32,6 +32,18 @@ docker compose up -d --build --wait
 
 Відкрийте http://localhost:8115.
 
+## API
+
+Шукати в книгах можуть і ваші програми. Ключ не потрібен.
+
+```sh
+curl -G http://localhost:8115/api/search --data-urlencode 'q=еней був парубак маторний'
+```
+
+- [Документація](https://sp1ker2.github.io/polka/docs/) з прикладами на curl, JavaScript і Python.
+- [openapi.json](web/public/docs/openapi.json): опис для програм, OpenAPI 3.1.
+- У запущеному проєкті та сама сторінка (http://localhost:8115/docs/) надсилає запити просто з браузера.
+
 ## З чого зроблено
 
 Go для пошуку, Vue і TypeScript для сайту, Python для підготовки книг, nginx і Docker для запуску.
