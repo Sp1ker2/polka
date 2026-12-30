@@ -50,6 +50,6 @@ test('the page of the documentation sends a request', async ({ page }) => {
   const search = page.locator('#search')
   await search.getByText('Спробувати').click()
   await search.getByRole('button', { name: 'Надіслати' }).click()
-  await expect(search.getByText(/^200/)).toBeVisible()
-  await expect(search.getByLabel('Відповідь').last()).toContainText('моторний')
+  await expect(search.locator('.answer .ok')).toHaveText(/^200/)
+  await expect(search.locator('.answer pre')).toContainText('моторний')
 })
