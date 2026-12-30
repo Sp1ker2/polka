@@ -1,0 +1,845 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API Полиці",
+    "version": "1.0.0",
+    "description": "Пошук українською класикою для ваших програм: знайти місце за неточною цитатою, прочитати розділ, порахувати слово.\n\nКлюч не потрібен: усе відкрите й лише для читання. Відповіді в JSON. Помилка має вигляд {\"error\": \"пояснення для людини\"}.\n\nКниги, розділи й абзаци рахуються від нуля. Число book у відповідях: це місце книги у списку з /api/books.\n\nОбмеження: 20 запитів за секунду з однієї адреси, короткий сплеск до 80. Далі відповідь 429, уже не в JSON.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8115",
+      "description": "Проєкт, запущений у себе"
+    }
+  ],
+  "x-alive": "/api/books",
+  "x-accent": "light-dark(#17614f, #6fd3b6)",
+  "tags": [
+    {
+      "name": "Пошук",
+      "description": "Можна помилятися в літерах, змінювати форму слів і навіть забути про розкладку клавіатури."
+    },
+    {
+      "name": "Книги",
+      "description": "Список, тексти й цифри про них. Книги взято з Вікіджерел."
+    }
+  ],
+  "paths": {
+    "/api/search": {
+      "get": {
+        "operationId": "search",
+        "tags": [
+          "Пошук"
+        ],
+        "summary": "Знайти місце в книгах",
+        "description": "Слова в лапках шукаються разом, слово з мінусом виключається: \"реве та стогне\" -вітер. На порожній запит відповідь порожня.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Що шукати, до 300 літер",
+            "schema": {
+              "type": "string"
+            },
+            "example": "еней був парубак маторний"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Скільки результатів пропустити",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "required": false,
+            "description": "Лише цей автор, ім’я точно як у списку книг",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "book",
+            "in": "query",
+            "required": false,
+            "description": "Лише ця книга, її id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "noforms",
+            "in": "query",
+            "required": false,
+            "description": "Лише та сама форма слова. Щоб увімкнути, передайте 1",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "notypos",
+            "in": "query",
+            "required": false,
+            "description": "Не пробачати помилок. Щоб увімкнути, передайте 1",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "noorder",
+            "in": "query",
+            "required": false,
+            "description": "Порядок слів не важливий. Щоб увімкнути, передайте 1",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Знайдені місця.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/word": {
+      "get": {
+        "operationId": "word",
+        "tags": [
+          "Пошук"
+        ],
+        "summary": "Де вживається слово",
+        "description": "Підійде будь-яка форма.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "w",
+            "in": "query",
+            "required": true,
+            "description": "Одне слово",
+            "schema": {
+              "type": "string"
+            },
+            "example": "парубком"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Слово, його форми й книги.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Word"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/books": {
+      "get": {
+        "operationId": "books",
+        "tags": [
+          "Книги"
+        ],
+        "summary": "Усі книги",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Книги й загальні цифри.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Books"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/books/{book}/{chapter}": {
+      "get": {
+        "operationId": "chapter",
+        "tags": [
+          "Книги"
+        ],
+        "summary": "Прочитати розділ",
+        "security": [],
+        "parameters": [
+          {
+            "name": "book",
+            "in": "path",
+            "required": true,
+            "description": "id книги",
+            "schema": {
+              "type": "string"
+            },
+            "example": "eneida"
+          },
+          {
+            "name": "chapter",
+            "in": "path",
+            "required": true,
+            "description": "Номер розділу, від нуля",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "example": 0
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Текст розділу.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chapter"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/books/{book}/facts": {
+      "get": {
+        "operationId": "facts",
+        "tags": [
+          "Книги"
+        ],
+        "summary": "Герої та улюблені слова",
+        "description": "Імена знаходить програма, тому інколи вона помиляється.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "book",
+            "in": "path",
+            "required": true,
+            "description": "id книги",
+            "schema": {
+              "type": "string"
+            },
+            "example": "eneida"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Цифри про книгу.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Facts"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/quote": {
+      "get": {
+        "operationId": "quote",
+        "tags": [
+          "Книги"
+        ],
+        "summary": "Випадкова цитата",
+        "description": "Для гри «Вгадай книгу»: щоразу інша.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Цитата і місце, звідки вона.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Для людини",
+            "example": "Такої книги немає"
+          }
+        }
+      },
+      "Book": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "author",
+          "year",
+          "kind",
+          "source",
+          "words",
+          "chapters"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Назва для адрес",
+            "example": "eneida"
+          },
+          "title": {
+            "type": "string",
+            "example": "Енеїда"
+          },
+          "author": {
+            "type": "string",
+            "example": "Іван Котляревський"
+          },
+          "year": {
+            "type": "integer",
+            "description": "Рік видання",
+            "example": 1842
+          },
+          "kind": {
+            "type": "string",
+            "description": "Жанр",
+            "example": "Поема"
+          },
+          "source": {
+            "type": "string",
+            "description": "Звідки текст",
+            "example": "https://uk.wikisource.org/wiki/Енеїда"
+          },
+          "words": {
+            "type": "integer",
+            "description": "Скільки слів",
+            "example": 32484
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "Частина I"
+            },
+            "description": "Назви розділів"
+          }
+        }
+      },
+      "Stats": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "books",
+          "passages",
+          "words",
+          "forms",
+          "bytes"
+        ],
+        "properties": {
+          "books": {
+            "type": "integer",
+            "description": "Книг",
+            "example": 58
+          },
+          "passages": {
+            "type": "integer",
+            "description": "Уривків, серед яких іде пошук",
+            "example": 69291
+          },
+          "words": {
+            "type": "integer",
+            "description": "Слів",
+            "example": 1970480
+          },
+          "forms": {
+            "type": "integer",
+            "description": "Різних форм слів",
+            "example": 170941
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "Розмір індексу, байтів",
+            "example": 3082309
+          }
+        }
+      },
+      "Books": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "books",
+          "stats"
+        ],
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Book"
+            }
+          },
+          "stats": {
+            "$ref": "#/components/schemas/Stats"
+          }
+        }
+      },
+      "Found": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "book",
+          "chapter",
+          "paragraph",
+          "score",
+          "parts",
+          "reasons"
+        ],
+        "properties": {
+          "book": {
+            "type": "integer",
+            "description": "Місце книги у списку",
+            "example": 0,
+            "minimum": 0
+          },
+          "chapter": {
+            "type": "integer",
+            "description": "Розділ",
+            "example": 0,
+            "minimum": 0
+          },
+          "paragraph": {
+            "type": "integer",
+            "description": "Абзац",
+            "example": 0,
+            "minimum": 0
+          },
+          "across": {
+            "type": "boolean",
+            "description": "Є, коли цитата переходить у наступний абзац",
+            "example": true
+          },
+          "score": {
+            "type": "number",
+            "description": "Наскільки схоже: 1 означає повний збіг",
+            "example": 0.895,
+            "minimum": 0
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "t"
+              ],
+              "properties": {
+                "t": {
+                  "type": "string",
+                  "description": "Шматок тексту",
+                  "example": "парубок"
+                },
+                "hit": {
+                  "type": "boolean",
+                  "description": "Є, коли це знайдене слово",
+                  "example": true
+                }
+              }
+            },
+            "description": "Уривок, поділений на шматки. Склейте всі t, щоб дістати текст"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "word",
+                "found",
+                "kind",
+                "value"
+              ],
+              "properties": {
+                "word": {
+                  "type": "string",
+                  "description": "Слово запиту",
+                  "example": "парубак"
+                },
+                "found": {
+                  "type": "string",
+                  "description": "Що знайшлося. Порожньо, якщо нічого",
+                  "example": "парубок"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Точно, інша форма, помилка, початок слова або немає",
+                  "example": "typo",
+                  "enum": [
+                    "exact",
+                    "form",
+                    "typo",
+                    "prefix",
+                    "none"
+                  ]
+                },
+                "value": {
+                  "type": "number",
+                  "description": "Вага слова в запиті, від 0 до 1",
+                  "example": 0.261
+                }
+              }
+            },
+            "description": "Чому знайшлося: по одному запису на слово"
+          }
+        }
+      },
+      "Answer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "query",
+          "words",
+          "results",
+          "books",
+          "more",
+          "micros"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Запит, як його зрозуміли. Розкладку вже виправлено",
+            "example": "еней був парубак маторний"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "kind"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "example": "парубак"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Точно, з помилкою, початок слова, невідоме або виключене",
+                  "example": "typo",
+                  "enum": [
+                    "exact",
+                    "typo",
+                    "prefix",
+                    "unknown",
+                    "without"
+                  ]
+                },
+                "as": {
+                  "type": "string",
+                  "description": "На що замінено",
+                  "example": "парубок"
+                }
+              }
+            },
+            "description": "Що сталося з кожним словом"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Found"
+            },
+            "description": "До 10 місць, від найкращого",
+            "maxItems": 10
+          },
+          "books": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "description": "Місце книги у списку",
+              "example": 0,
+              "minimum": 0
+            },
+            "description": "Книги, чия назва або автор підходять до запиту"
+          },
+          "more": {
+            "type": "boolean",
+            "description": "Чи є ще",
+            "example": true
+          },
+          "micros": {
+            "type": "integer",
+            "description": "Скільки тривав пошук, мкс",
+            "example": 5400
+          }
+        }
+      },
+      "Chapter": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "paragraphs"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Частина I"
+          },
+          "paragraphs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "Еней був парубок моторний\nІ хлопець хоть куди козак,"
+            },
+            "description": "Абзаци або строфи"
+          }
+        }
+      },
+      "Facts": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "people",
+          "words",
+          "similar"
+        ],
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "chapters"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "Еней"
+                },
+                "chapters": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "example": 47
+                  },
+                  "description": "Скільки разів згадано в кожному розділі"
+                }
+              }
+            },
+            "description": "Герої, від найчастішого"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "човен"
+            },
+            "description": "Улюблені слова книги"
+          },
+          "similar": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "kobzar"
+            },
+            "description": "Схожі книги, їхні id"
+          }
+        }
+      },
+      "Word": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "word",
+          "forms",
+          "books",
+          "total"
+        ],
+        "properties": {
+          "word": {
+            "type": "string",
+            "description": "Основна форма",
+            "example": "парубок"
+          },
+          "forms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "count"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "example": "парубком"
+                },
+                "count": {
+                  "type": "integer",
+                  "example": 24
+                }
+              }
+            },
+            "description": "Усі форми, від найчастішої"
+          },
+          "books": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "book",
+                "count"
+              ],
+              "properties": {
+                "book": {
+                  "type": "integer",
+                  "description": "Місце книги у списку",
+                  "example": 0,
+                  "minimum": 0
+                },
+                "count": {
+                  "type": "integer",
+                  "example": 4
+                }
+              }
+            },
+            "description": "Де трапляється"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Разом",
+            "example": 377
+          }
+        }
+      },
+      "Quote": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "book",
+          "chapter",
+          "paragraph",
+          "text"
+        ],
+        "properties": {
+          "book": {
+            "type": "integer",
+            "description": "Місце книги у списку",
+            "example": 0,
+            "minimum": 0
+          },
+          "chapter": {
+            "type": "integer",
+            "example": 0
+          },
+          "paragraph": {
+            "type": "integer",
+            "example": 12
+          },
+          "text": {
+            "type": "string",
+            "description": "Від 160 до 520 знаків",
+            "example": "Громада шле нас, ми готові\nВам в полі помогти, і в домі,\nЧим тільки будемо могли."
+          }
+        }
+      }
+    },
+    "responses": {
+      "e400": {
+        "description": "Запит довший за 300 літер або offset поза межами від 0 до 200.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e404": {
+        "description": "Такого немає.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e429": {
+        "description": "Забагато запитів, зачекайте кілька секунд."
+      }
+    },
+    "securitySchemes": {}
+  }
+}
