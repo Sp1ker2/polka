@@ -7,6 +7,7 @@ import { dark, toggleTheme } from './theme'
 
 defineProps<{ line?: AnyComponent }>()
 const here = useRoute()
+const docs = `${import.meta.env.BASE_URL}docs/`
 void loadBooks()
 </script>
 
@@ -29,7 +30,7 @@ void loadBooks()
   </main>
   <footer class="wide soft">
     <p>Тексти: <a href="https://uk.wikisource.org">Вікіджерела</a><template v-if="stats">, {{ number(stats.books) }} {{ plural(stats.books, 'твір', 'твори', 'творів') }} і {{ number(stats.words) }} {{ plural(stats.words, 'слово', 'слова', 'слів') }}</template>.</p>
-    <a href="https://github.com/Sp1ker2/polka">Як це зроблено</a>
+    <p><a :href="docs">API</a> <a href="https://github.com/Sp1ker2/polka">Як це зроблено</a></p>
   </footer>
 </template>
 
@@ -49,4 +50,5 @@ nav a { color: var(--ink); font-weight: 500; }
 main { min-height: calc(100dvh - 160px); }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-block: 44px 28px; font-size: 15px; }
 footer a { color: inherit; }
+footer a + a { margin-left: 18px; }
 </style>
