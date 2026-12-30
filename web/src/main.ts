@@ -18,5 +18,7 @@ const router = createRouter({
   ],
   scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path || to.hash ? undefined : { top: 0 }),
 })
-if (import.meta.env.VITE_DEMO) (await import('./demo/start')).start()
-createApp(App).use(router).mount('#app')
+// Only in the version that works without a server.
+const [demo, line] = import.meta.env.VITE_DEMO ? await Promise.all([import('./demo/start'), import('./demo/DemoLine.vue')]) : []
+demo?.start()
+createApp(App, { line: line?.default }).use(router).mount('#app')

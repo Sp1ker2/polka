@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { books } from '../api'
 import { state } from './library'
 import { demo } from './start'
 
@@ -14,15 +15,15 @@ watch(() => [route.path, state.stage] as const, ([path, stage]) => {
 
 const part = computed(() => (state.total ? Math.min(1, state.loaded / state.total) : 0))
 const says = computed(() => {
-  const [name, end] = state.stage === 'start' ? ['Завантажуємо бібліотеку', 'Відкриваємо'] : ['Завантажуємо пошук', 'Готуємо пошук']
-  if (part.value === 1) return `${end}…`
+  const name = 'Завантажуємо пошук'
+  if (part.value === 1) return 'Готуємо пошук…'
   return part.value ? `${name}: ${Math.round(part.value * 100)}% із ${(state.total / 1e6).toFixed(1).replace('.', ',')} МБ` : `${name}…`
 })
 </script>
 
 <template>
   <div class="wide soft demo">
-    <p v-if="state.stage === 'failed'" role="alert">Пошук не завантажився. <button type="button" @click="demo.retry">Повторити</button></p>
+    <p v-if="state.stage === 'failed' || (state.stage === 'broken' && books.length)" role="alert">Пошук не завантажився. <button type="button" @click="demo.retry">Повторити</button></p>
     <p v-else-if="state.stage === 'start' || state.stage === 'index'" class="load">{{ says }}<progress :value="part" aria-label="Завантаження"></progress></p>
     <p v-else>Працює у вашому браузері, без сервера</p>
     <a href="https://sp1ker2.github.io/" target="_top">Усі проєкти</a>
@@ -34,7 +35,7 @@ const says = computed(() => {
 @media (max-width: 420px) { .demo { font-size: 13px; column-gap: 12px; } }
 @media (max-width: 370px) { .demo { justify-content: space-between; min-height: 53px; } } /* two lines, nothing jumps */
 a { color: inherit; flex: none; }
-.load { position: relative; font-variant-numeric: tabular-nums; }
+.load { position: relative; white-space: nowrap; font-variant-numeric: tabular-nums; }
 progress { position: absolute; left: 0; bottom: -4px; width: 100%; height: 3px; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: var(--line); }
 progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: var(--accent); }

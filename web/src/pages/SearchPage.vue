@@ -80,7 +80,7 @@ onMounted(() => {
     <ul v-else class="examples"><li v-for="e in examples" :key="e"><button type="button" @click="text = e">{{ e }}</button></li></ul>
 
     <p v-if="failed" class="problem" role="alert">{{ failed }}</p>
-    <section v-if="answer" aria-label="Що знайшлося" class="answer">
+    <section v-if="answer && books.length" aria-label="Що знайшлося" class="answer">
       <p class="soft state" role="status">
         <template v-if="answer.query !== text.trim() && answer.query !== text">Розкладку виправлено: «{{ answer.query }}». </template>
         <template v-if="changed.length">Прочитано як <template v-for="(w, i) in changed" :key="i">{{ i ? ', ' : '' }}«{{ w.as }}» замість «{{ w.text }}»</template>. </template>
@@ -92,7 +92,7 @@ onMounted(() => {
       <button v-if="answer.more" type="button" class="button plain" @click="search(true)">Показати ще</button>
     </section>
   </div>
-  <section class="wide library" aria-label="Усі книги"><BookShelf :books="books" :lit="lit" /></section>
+  <section class="wide library" aria-label="Усі книги"><BookShelf v-if="books.length" :books="books" :lit="lit" /><p v-else class="soft">Розставляємо книги…</p></section>
 </template>
 
 <style scoped>
@@ -111,6 +111,6 @@ summary { cursor: pointer; padding: 8px 0; }
 .answer .button { justify-self: center; }
 .state { font-size: 15px; }
 .nothing { padding: 26px 0; font-size: 19px; }
-.library { margin-top: 46px; }
+.library { margin-top: 46px; min-height: 100vh; } /* the books come a little later, nothing below may jump */
 .problem { margin-top: 16px; }
 </style>

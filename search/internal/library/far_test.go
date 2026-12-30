@@ -57,6 +57,15 @@ func unpack(t *testing.T, files map[string][]byte, get func(string) ([]byte, err
 	return l
 }
 
+func TestShelfIsTheListOfBooks(t *testing.T) {
+	near, files := pack(t)
+	_, want := body(near, "books", "")
+	got := map[string]any{}
+	if err := json.Unmarshal(files[ShelfName], &got); err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v, %v", got, want, err)
+	}
+}
+
 func body(l *Library, path, query string) (int, map[string]any) {
 	v, _ := url.ParseQuery(query)
 	code, a := l.Ask(path, v)
@@ -69,7 +78,7 @@ func body(l *Library, path, query string) (int, map[string]any) {
 
 func TestFarLibraryAnswersTheSame(t *testing.T) {
 	near, files := pack(t)
-	if len(files) != 6 { // three parts of the first book, one of the second
+	if len(files) != 7 { // the shelf, three parts of the first book, one of the second
 		t.Fatalf("%d files", len(files))
 	}
 	far := unpack(t, files, func(name string) ([]byte, error) { return files[name], nil })

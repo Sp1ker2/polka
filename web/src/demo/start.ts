@@ -1,6 +1,11 @@
 import { library } from './library'
 
-export const demo = library(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }))
+const shelf = `${import.meta.env.BASE_URL}${import.meta.env.VITE_ENGINE}/shelf.json.gz`
+
+export const demo = library(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), async () => {
+  const { ok, body } = await fetch(shelf)
+  return ok && body ? new Response(body.pipeThrough(new DecompressionStream('gzip'))).text() : ''
+})
 
 /** The pages ask /api/ as always, but the answers come from the worker. */
 export function start() {

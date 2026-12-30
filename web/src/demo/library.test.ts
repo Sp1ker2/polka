@@ -46,6 +46,29 @@ test('books do not wait for the index, a search does', async () => {
   expect(Fake.all).toHaveLength(1)
 })
 
+test('a ready list of books does not wait for the engine', async () => {
+  const demo = library(() => new Fake(), async () => '{"books":[]}')
+  expect(await demo.ask('books', '')).toEqual({ code: 200, body: '{"books":[]}' })
+  expect(Fake.all).toHaveLength(1) // it is already on the way
+  const lost = library(() => new Fake(), () => Promise.reject(new Error('no file')))
+  const books = lost.ask('books', '')
+  await soon()
+  Fake.all[1]!.answer(200, '[]')
+  expect((await books).body).toBe('[]')
+})
+
+test('an engine that has not come can be asked for again', async () => {
+  Fake.starts = false
+  const demo = library(() => new Fake(), async () => '{}')
+  await demo.ask('books', '')
+  await soon()
+  expect(state.stage).toBe('broken')
+  Fake.starts = true
+  demo.retry()
+  await soon()
+  expect(state.stage).toBe('shelf')
+})
+
 test('searches nobody waits for are skipped', async () => {
   const demo = library(() => new Fake())
   const stop = new AbortController()

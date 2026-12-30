@@ -14,7 +14,7 @@ const text = 'Не вдалося завантажити текст. Перев�
 const refuse = (error: string): Reply => ({ code: 503, body: JSON.stringify({ error }) })
 
 /** Asks the engine in the worker and starts it again if it could not start. */
-export function library(create: () => Port) {
+export function library(create: () => Port, shelf: () => Promise<string> = async () => '') {
   let worker: Port | undefined
   let started: Promise<boolean> | undefined
   let index: Promise<void> | undefined
@@ -86,9 +86,14 @@ export function library(create: () => Port) {
   async function ask(path: string, query: string, signal?: AbortSignal): Promise<Reply> {
     if (typeof DecompressionStream === 'undefined' || typeof WebAssembly === 'undefined') return refuse(old)
     if (path === 'word') await prepare()
+    if (path === 'books') {
+      void (started ??= start())
+      const body = await shelf().catch(() => '') // without it the engine answers
+      if (body) return { code: 200, body }
+    }
     const reply = await (path === 'search' ? search(query, signal) : send({ path, query }))
     signal?.throwIfAborted()
     return reply.body ? reply : refuse(text)
   }
-  return { ask, prepare, retry: () => again?.() }
+  return { ask, prepare, retry: () => (state.stage === 'broken' ? void (started ??= start()) : again?.()) }
 }

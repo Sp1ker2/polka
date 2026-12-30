@@ -96,12 +96,31 @@ base('a lost connection is explained, and the search goes on after it', async ({
 
   lost = true
   await page.route('**/polka.wasm.gz', (r) => (lost ? r.abort() : r.continue()))
+  await page.route('**/shelf.json.gz', (r) => (lost ? r.abort() : r.continue()))
   await page.goto('./')
   await expect(page.getByRole('alert')).toContainText('Не вдалося завантажити бібліотеку')
   lost = false
   await page.getByRole('button', { name: 'Повторити' }).click()
   await page.getByRole('searchbox').fill('реве та стогне')
   await expect(page.getByRole('article').first()).toBeVisible()
+})
+
+test('the page is there before the engine, and nothing jumps when it comes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    const w = window as unknown as { jumps: number }
+    w.jumps = 0
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => { w.jumps += (e as unknown as { value: number }).value })).observe({ type: 'layout-shift', buffered: true })
+  })
+  let come = () => {}
+  const late = new Promise<void>((r) => (come = r))
+  await page.route('**/polka.wasm.gz', async (r) => { await late; await r.continue() })
+  await page.goto('./')
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Кайдашева сім’я' }).first()).toBeVisible()
+  come()
+  await ready(page)
+  expect(await page.evaluate(() => (window as unknown as { jumps: number }).jumps)).toBeLessThan(0.05)
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {

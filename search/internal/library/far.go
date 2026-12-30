@@ -22,6 +22,7 @@ type Catalogue struct {
 
 const (
 	CatalogueName = "catalogue.json"
+	ShelfName     = "shelf.json"
 	IndexName     = "index"
 	partSize      = 150 << 10 // bytes of text
 	partsKept     = 24
@@ -73,6 +74,11 @@ func Pack(l *Library, create func(string) (io.WriteCloser, error)) error {
 			return err
 		}
 		c.Parts = append(c.Parts, starts)
+	}
+	// The list of the books is small: a page shows the shelf before the engine has come.
+	_, shelf := l.Ask("books", nil)
+	if err := write(ShelfName, object(shelf)); err != nil {
+		return err
 	}
 	if err := write(IndexName, l.Index.Save); err != nil {
 		return err

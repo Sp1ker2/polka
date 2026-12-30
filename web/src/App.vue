@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import type { Component as AnyComponent } from 'vue'
+import { useRoute } from 'vue-router'
 import { books, loadBooks, problem, stats } from './api'
 import { number, plural } from './text'
 import { dark, toggleTheme } from './theme'
 
-// Only in the version that works without a server.
-const DemoLine = import.meta.env.VITE_DEMO ? defineAsyncComponent(() => import('./demo/DemoLine.vue')) : null
+defineProps<{ line?: AnyComponent }>()
+const here = useRoute()
 void loadBooks()
 </script>
 
 <template>
-  <component :is="DemoLine" v-if="DemoLine" />
+  <component :is="line" v-if="line" />
   <header class="wide">
     <RouterLink to="/" class="name">Полиця</RouterLink>
     <nav><RouterLink to="/guess">Вгадай книгу</RouterLink></nav>
@@ -23,7 +24,7 @@ void loadBooks()
   </header>
   <main>
     <p v-if="problem" class="wide problem" role="alert">{{ problem }} <button type="button" class="button plain" @click="loadBooks">Повторити</button></p>
-    <RouterView v-else-if="books.length" v-slot="{ Component, route }"><component :is="Component" :key="route.path" /></RouterView>
+    <RouterView v-else-if="books.length || here.path === '/'" v-slot="{ Component, route }"><component :is="Component" :key="route.path" /></RouterView>
     <p v-else class="wide soft">Розставляємо книги…</p>
   </main>
   <footer class="wide soft">
