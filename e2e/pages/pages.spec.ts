@@ -147,3 +147,12 @@ test('works inside a frame of the portfolio', async ({ page, baseURL }) => {
   await expect(frame.getByRole('article').first()).toContainText('Інститутка')
   await expect(frame.getByRole('link', { name: 'Усі проєкти' })).toHaveAttribute('target', '_top')
 })
+
+base('the description of the API is published too, and says that there is no server here', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'API', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'API Полиці' })).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(6)
+  await expect(page.getByText('Адреса: http://localhost:8115')).toBeVisible()
+  await expect(page.getByText('Спробувати')).toHaveCount(0)
+})
