@@ -5,7 +5,7 @@ description = "Collects the books of Polka and learns facts about them"
 requires-python = ">=3.13"
 dependencies = [
     "pymorphy3>=2.0",
-    "numpy>=2.3",
+    "numpy>=2.6.0",
     "pymorphy3-dicts-uk>=2.4.1.1.1663094765",
 ]
 
